@@ -164,6 +164,21 @@ function obtenerInfoActiva(perfilId) {
             ?? Almacenamiento.getObject(STORAGE_KEYS.PUSH_INFO_ACTIVA, null, false));
     return info && typeof info === 'object' && _infoVigente(info) ? info : null;
 }
+/**
+ * ¿La suscripción se creó con esta clave pública VAPID? Si las claves se rotaron (cuenta o Worker nuevos, o una privada filtrada), una
+ * suscripción atada a la clave anterior ya no sirve: el servicio de avisos rechaza los envíos firmados con la privada nueva, y eso pasa en
+ * el cron del Worker sin que la app se entere. Sin el dato (navegadores viejos que no lo exponen) se la da por buena, como antes.
+ * Ver docs/PROPUESTA-ROTACION-VAPID.md.
+ * @param {{ options?: { applicationServerKey?: ArrayBuffer | null } } | null} suscripcion
+ * @param {Uint8Array} claveActual
+ */
+function mismaClaveVapid(suscripcion, claveActual) {
+    const guardada = suscripcion?.options?.applicationServerKey;
+    if (!guardada) return true;
+    const bytes = new Uint8Array(guardada);
+    return bytes.length === claveActual.length && bytes.every((b, i) => b === claveActual[i]);
+}
+
 async function _asegurarSuscripcion() {
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) return null;
 
@@ -172,12 +187,16 @@ async function _asegurarSuscripcion() {
         if (permiso !== 'granted') return null;
 
         const reg = await navigator.serviceWorker.ready;
+        const clave = base64UrlABytes(SERVICIOS.worker.vapidPublica);
         const existente = await reg.pushManager.getSubscription();
-        if (existente) return existente;
+        if (existente && mismaClaveVapid(existente, clave)) return existente;
+        // Atada a otra clave: se da de baja (sin esto, subscribe() con otra clave lanza InvalidStateError) y se crea una con la actual.
+        // Así, si la rotación fue por una privada filtrada, la suscripción vieja deja de existir. Si la baja falla, subscribe() informa el error.
+        if (existente) await existente.unsubscribe().catch(() => false);
 
         return await reg.pushManager.subscribe({
             userVisibleOnly: true,
-            applicationServerKey: base64UrlABytes(SERVICIOS.worker.vapidPublica)
+            applicationServerKey: clave
         });
     } catch (err) {
         console.error('No se pudo suscribir a push:', err);
@@ -390,6 +409,7 @@ async function registrarUso({ visible, pwa }) {
 }
 
 export const RecordatorioPush = {
+    mismaClaveVapid,
     configurarNotificaciones,
     registrarUso,
     enviarNotificacionPrueba,

@@ -572,6 +572,55 @@ test('Prueba de humo en navegador', { skip: saltear ?? false }, async (t) => {
         await cdp('Emulation.setTouchEmulationEnabled', { enabled: false });
     });
 
+    await t.test('Avisos: una suscripción creada con otra clave (las claves se rotaron) se da de baja y se rehace con la actual; con la actual, se conserva', async () => {
+        const r = await evaluar(async () => {
+            const { RecordatorioPush } = await import('/src/services/recordatorio-push.js');
+            const { SERVICIOS } = await import('/src/core/servicios.js');
+            const { base64UrlABytes } = await import('/src/core/codificacion.js');
+            const reg = await navigator.serviceWorker.ready;
+            const actual = base64UrlABytes(SERVICIOS.worker.vapidPublica);
+            const vieja = Uint8Array.from(actual); vieja[64] ^= 0xff;
+            // servicio de avisos simulado: la suscripción guardada, las bajas y las altas
+            const llamadas = { bajas: 0, altas: [] };
+            const suscripcion = (bytes, endpoint) => ({
+                options: { applicationServerKey: Uint8Array.from(bytes).buffer },
+                unsubscribe: async () => { llamadas.bajas++; return true; },
+                toJSON: () => ({ endpoint, keys: { p256dh: 'p', auth: 'a' } })
+            });
+            let guardada = suscripcion(vieja, 'https://fcm.googleapis.com/fcm/send/vieja');
+            const originales = { get: reg.pushManager.getSubscription, sub: reg.pushManager.subscribe, permiso: Notification.requestPermission, fetch: window.fetch };
+            reg.pushManager.getSubscription = async () => guardada;
+            reg.pushManager.subscribe = async (op) => {
+                llamadas.altas.push(Array.from(new Uint8Array(op.applicationServerKey)).join(',') === Array.from(actual).join(','));
+                guardada = suscripcion(actual, 'https://fcm.googleapis.com/fcm/send/nueva');
+                return guardada;
+            };
+            Notification.requestPermission = async () => 'granted';
+            const enviadas = [];
+            window.fetch = async (url, op = {}) => {
+                if (String(url).includes('/api/schedule')) { enviadas.push(JSON.parse(op.body).subscription.endpoint); return new Response('{"ok":true}', { status: 200 }); }
+                return originales.fetch(url, op);
+            };
+            const habilitado = RecordatorioPush.getHabilitado();
+            try {
+                RecordatorioPush.setHabilitado(true);
+                const hoy = new Date().toISOString().slice(0, 10);
+                await RecordatorioPush.programarFinDeJornada(hoy, '23:00', 0.5);
+                const trasRotar = { bajas: llamadas.bajas, altasConLaActual: llamadas.altas, enviada: enviadas.at(-1) };
+                await RecordatorioPush.programarFinDeJornada(hoy, '23:00', 0.5);
+                return { trasRotar, segundaVez: { bajas: llamadas.bajas, altas: llamadas.altas.length, enviada: enviadas.at(-1) } };
+            } finally {
+                RecordatorioPush.setHabilitado(habilitado);
+                reg.pushManager.getSubscription = originales.get;
+                reg.pushManager.subscribe = originales.sub;
+                Notification.requestPermission = originales.permiso;
+                window.fetch = originales.fetch;
+            }
+        });
+        assert.deepEqual(r.trasRotar, { bajas: 1, altasConLaActual: [true], enviada: 'https://fcm.googleapis.com/fcm/send/nueva' });
+        assert.deepEqual(r.segundaVez, { bajas: 1, altas: 1, enviada: 'https://fcm.googleapis.com/fcm/send/nueva' }, 'con la clave actual no se toca la suscripción');
+    });
+
     await t.test('escritorio: sin desplazamiento lateral ni controles solapados, y sin errores en toda la corrida', async () => {
         await app.tamano(1280, 800, false);
         await evaluar(() => window.humo.pausa(600));

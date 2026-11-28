@@ -1,12 +1,13 @@
-// Copia la versión actual (lo commiteado) al repo de producción, sin los comentarios de JS, CSS y HTML.
+// Publica la versión actual (lo commiteado) en el repo de producción: copia los archivos sin los comentarios de JS, CSS y HTML, corre la prueba
+// de humo sobre esa copia y, si pasa, hace el commit allá. El push queda a mano.
 // El código fuente no cambia: los comentarios quedan en este repo y solo se sacan de lo que baja cada usuario.
 // Uso: npm run publicar [-- <carpeta del repo de producción>]   (por defecto ../horarios-pruduction)
-// Después: revisar, commitear y hacer push en ese repo (la prueba de humo sobre la copia: npm run test:humo:publicado).
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { jsSinComentarios, cssSinComentarios, htmlSinComentarios } from './sin-comentarios.mjs';
+import { motivoParaSaltear } from '../tests/e2e/navegador.mjs';
 
 const destino = path.resolve(process.argv[2] ?? '../horarios-pruduction');
 const git = (args, cwd = '.') => execFileSync('git', args, { cwd, encoding: 'utf8' });
@@ -17,6 +18,17 @@ if (git(['status', '--porcelain']).trim()) {
 }
 if (!fs.existsSync(path.join(destino, '.git'))) {
     console.error(`${destino} no es un repo de git (¿el de producción?)`);
+    process.exit(1);
+}
+// el commit de la publicación lleva solo lo que se copia: si allá quedó algo a medias, se corta antes de tocar nada
+if (git(['status', '--porcelain'], destino).trim()) {
+    console.error(`El repo de producción (${destino}) tiene cambios sin commitear: commitealos o descartalos y volvé a correrlo.`);
+    process.exit(1);
+}
+// sin navegador la prueba de humo se saltearía, y una prueba salteada no es una prueba pasada: no se publica
+const sinPrueba = motivoParaSaltear();
+if (sinPrueba) {
+    console.error(`No se puede correr la prueba de humo (${sinPrueba}), así que no se publica.`);
     process.exit(1);
 }
 
@@ -58,4 +70,24 @@ const kb = (n) => `${(n / 1024).toFixed(0)} KB`;
 const version = (fs.readFileSync('sw.js', 'utf8').match(/CACHE_NAME\s*=\s*`\$\{CACHE_PREFIX\}([^`]+)-cache`/) ?? [])[1] ?? '?';
 console.log(`Copiados ${archivos.length} archivos a ${destino}${borrados.length ? `, borrados ${borrados.length} que ya no existen (${borrados.join(', ')})` : ''}`);
 console.log(`Versión ${version}. JS, CSS y HTML sin comentarios: ${kb(totales.antes)} → ${kb(totales.despues)} (comprimido ${kb(totales.antesGz)} → ${kb(totales.despuesGz)})`);
-console.log('Siguiente: npm run test:humo:publicado, y después commit y push en el repo de producción.');
+
+// Prueba de humo sobre la copia (la misma de npm run test:humo, sirviendo la carpeta de producción)
+console.log('\nPrueba de humo sobre la copia...');
+const humo = spawnSync(process.execPath, ['--test', 'tests/e2e/humo.test.mjs'], { stdio: 'inherit', env: { ...process.env, HORARIOS_RAIZ: destino } });
+if (humo.status !== 0) {
+    console.error(`\nLa prueba de humo falló: no se hizo el commit. Los archivos copiados quedaron en ${destino} para revisarlos (git -C ${destino} checkout . && git -C ${destino} clean -fd los descarta).`);
+    process.exit(1);
+}
+
+// Commit en producción (mismo formato que las consolidaciones anteriores); el push queda a mano
+git(['add', '-A'], destino);
+if (!git(['status', '--porcelain'], destino).trim()) {
+    console.log('\nProducción ya tenía esta versión: no hay nada que commitear.');
+    process.exit(0);
+}
+const hoy = new Date();
+const dos = (n) => String(n).padStart(2, '0');
+const mensaje = `Consolidacion ${dos(hoy.getDate())}-${dos(hoy.getMonth() + 1)}-${dos(hoy.getFullYear() % 100)} (${version})`;
+git(['commit', '-q', '-m', mensaje], destino);
+const hash = git(['log', '-1', '--format=%h'], destino).trim();
+console.log(`\nCommit ${hash} en producción: «${mensaje}». Falta el push:\n  git -C ${destino} push origin main`);

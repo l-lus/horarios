@@ -289,6 +289,20 @@ test('tema-inicial.js: el estilo de calendario de por defecto (sin atributos gua
     assert.deepEqual(porDefecto, [estilo, familia, VARIANTES_CALENDARIO[familia][0].id]);
 });
 
+test('Servicios de la cuenta: el CSP de index.html deja conectarse a los Workers configurados, y sus datos solo están en core/servicios.js', async () => {
+    const { SERVICIOS } = await import('../src/core/servicios.js');
+    const html = fs.readFileSync('index.html', 'utf8');
+    const connectSrc = (/connect-src([^;]*);/.exec(html)?.[1] ?? '').trim().split(/\s+/);
+    for (const url of [SERVICIOS.worker.produccion, SERVICIOS.worker.pruebas]) {
+        assert.ok(connectSrc.includes(new URL(url).origin), `el connect-src de index.html no incluye ${new URL(url).origin}`);
+    }
+    // si se cambia de cuenta, alcanza con tocar servicios.js (y el CSP): ningún otro módulo repite estos valores
+    const valores = [SERVICIOS.worker.produccion, SERVICIOS.worker.pruebas, SERVICIOS.worker.claveApp, SERVICIOS.worker.vapidPublica, SERVICIOS.google.clientId].filter(Boolean);
+    const archivos = fs.readdirSync('src', { recursive: true }).map(String).filter(f => f.endsWith('.js') && f !== 'core/servicios.js');
+    const repetidos = archivos.filter(f => { const codigo = fs.readFileSync(`src/${f}`, 'utf8'); return valores.some(v => codigo.includes(v)); });
+    assert.deepEqual(repetidos, [], 'estos módulos repiten un dato de la cuenta: tomalo de core/servicios.js');
+});
+
 test('Service Worker (sw.js): todo recurso local que pide la app (index.html, url() de los CSS, íconos y fuentes) está precacheado', () => {
     const sw = fs.readFileSync('sw.js', 'utf8');
     const precache = new Set([...sw.split('];')[0].matchAll(/'\.\/([^']+)'/g)].map(m => m[1]));

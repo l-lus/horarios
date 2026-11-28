@@ -8,11 +8,11 @@ import { GestorPerfiles } from './gestor-perfiles.js';
 import { TiposRegistro } from './tipos-registro.js';
 import { EstadoApp } from './estado-app.js';
 import { WorkerCliente } from './worker-cliente.js';
+import { SERVICIOS } from '../core/servicios.js';
 
 // ====================================================================
 // PUSH REMINDER MODULE — notification via Cloudflare
 // ====================================================================
-const VAPID_PUBLIC_KEY = 'BMU-iLslFVrTxUKMHRUn8r_CtyCLX41ppVTUgdATAdPYE8ayJ0U_ew6d50CmvghkIdv34fGuXvf-KP5W62rs3ms';
 const MARGEN_CRON_MS = 60 * 1000;
 const AVISO_FALLO_CADA_MS = 10 * 60 * 1000;
 const REINTENTOS_MAX = 3;
@@ -177,7 +177,7 @@ async function _asegurarSuscripcion() {
 
         return await reg.pushManager.subscribe({
             userVisibleOnly: true,
-            applicationServerKey: base64UrlABytes(VAPID_PUBLIC_KEY)
+            applicationServerKey: base64UrlABytes(SERVICIOS.worker.vapidPublica)
         });
     } catch (err) {
         console.error('No se pudo suscribir a push:', err);

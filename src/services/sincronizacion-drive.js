@@ -5,6 +5,7 @@ import { GestorPerfiles } from './gestor-perfiles.js';
 import { ConfigSync } from './config-sync.js';
 import { OAuthPKCE } from './oauth-pkce.js';
 import { WorkerCliente } from './worker-cliente.js';
+import { SERVICIOS } from '../core/servicios.js';
 
 // ====================================================================
 // GOOGLE DRIVE — conexión (OAuth 2.0 + PKCE por el Worker), respaldo vinculado al perfil y sincronización
@@ -17,9 +18,9 @@ import { WorkerCliente } from './worker-cliente.js';
 // - El refresh_token es global (una cuenta de Google por navegador, como el token de GitHub); el access_token vive en memoria.
 // Igual que el cliente del Gist, es el único otro servicio que lanza errores (los de red y de la API).
 
-/** Cliente OAuth "Aplicación web" del proyecto de Google Cloud. Vacío = Drive todavía no está disponible en esta versión. */
+/** Cliente OAuth del proyecto de Google Cloud (de la cuenta: core/servicios.js). Vacío = Drive no está disponible en esta instalación. */
 /** @type {string} */
-const GOOGLE_CLIENT_ID = '735444541286-4kadct48eo67jopcbg565ej5e0cd3m4s.apps.googleusercontent.com';
+const GOOGLE_CLIENT_ID = SERVICIOS.google.clientId;
 const SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const API = 'https://www.googleapis.com/drive/v3';

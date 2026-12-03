@@ -1,7 +1,7 @@
 import { $ } from '../core/dom.js';
 import { CORTES_LAYOUT } from '../core/constantes.js';
 import {
-    geometriaConector, geometriaDiagonal, holguraHaciaDerecha, repartirLados, entradaDebeSubir, salidaDebeEspejarse,
+    geometriaConector, holguraHaciaDerecha, ubicarEtiquetasSemana, entradaDebeSubir, salidaDebeEspejarse,
     holguraDescripcion, nivelDescripcion, MARGEN_DESCRIPCION_DERECHA
 } from '../core/geometria-etiquetas.js';
 import { SaldoSemanal } from '../services/saldo-semanal.js';
@@ -276,7 +276,7 @@ function _crearMarcaSemana() {
 
 // Vista semanal con hint integrado: un hito por día, al final de su franja, con su flecha y la inicial (L, M, X...); los días seguidos sin registro o especiales del mismo color se fusionan y hoy lleva un badge.
 // Los elementos se reutilizan por fecha: así no se reinicia su animación de aparición en cada actualización.
-// Cada sigla va del lado que tenga lugar (primero el que le toca por orden, luego el otro); si en ninguno entra, queda solo el punto sobre la barra.
+// Cada sigla va del lado (arriba/abajo) y la dirección (izquierda o espejada a la derecha) que permitan mostrar la mayor cantidad (ver ubicarEtiquetasSemana); si no entra, queda solo el punto.
 function _renderSemana(vista, pista) {
     const cont = $('linea-semana');
     const ancho = pista.clientWidth;
@@ -310,19 +310,20 @@ function _renderSemana(vista, pista) {
         et.children[1].textContent = h.detalle ?? '';
         vigentes.add(h.fecha + 'tick'); vigentes.add(h.fecha + 'et');
         const pct = h.fraccion * 100;   // las franjas se miden sobre toda la pista, no sobre la parte llena
-        const { desde, hasta, left, espejado } = geometriaDiagonal((pct / 100) * ancho, et.offsetWidth, 6);
-        return { h, orden: i, prioridad: h.prioridad, tick, et, pct, desde, hasta, left, espejado, preferido: /** @type {'arriba' | 'abajo'} */ (i % 2 === 1 ? 'arriba' : 'abajo') };
+        return { h, prioridad: h.prioridad, tick, et, pct, x: (pct / 100) * ancho, w: et.offsetWidth, preferido: /** @type {'arriba' | 'abajo'} */ (i % 2 === 1 ? 'arriba' : 'abajo') };
     });
 
-    const lados = repartirLados(items);
+    const ubicacion = ubicarEtiquetasSemana(items, ancho, 6);
 
     items.forEach(it => {
-        const lado = lados.get(it) ?? null;
+        const u = ubicacion.get(it);
+        if (!u) return;
+        const { lado, left, espejado } = u;
         const arriba = (lado ?? it.preferido) === 'arriba';
-        it.tick.className = `linea-tick dia${arriba ? ' linea-tick--buffer' : ''}${it.espejado ? ' espejado' : ''}${lado ? '' : ' solo-punto'}${it.h.futuro ? ' pendiente' : ''}`;
-        it.et.className = `linea-etiqueta dia linea-etiqueta--${arriba ? 'arriba' : 'abajo'}${it.h.hoy ? ' linea-etiqueta--hoy' : ''}${it.espejado ? ' linea-etiqueta--espejada' : ''}${lado ? '' : ' linea-etiqueta--oculta'}`;
+        it.tick.className = `linea-tick dia${arriba ? ' linea-tick--buffer' : ''}${espejado ? ' espejado' : ''}${lado ? '' : ' solo-punto'}${it.h.futuro ? ' pendiente' : ''}`;
+        it.et.className = `linea-etiqueta dia linea-etiqueta--${arriba ? 'arriba' : 'abajo'}${it.h.hoy ? ' linea-etiqueta--hoy' : ''}${espejado ? ' linea-etiqueta--espejada' : ''}${lado ? '' : ' linea-etiqueta--oculta'}`;
         it.tick.style.left = `${it.pct}%`;
-        it.et.style.left = `${it.left}px`;
+        it.et.style.left = `${left}px`;
     });
     existentes.forEach((el, clave) => { if (!vigentes.has(clave)) el.remove(); });
 }

@@ -44,6 +44,28 @@ function _flechaRespaldo(tipo) {
 }
 
 /**
+ * Comparte la dirección de la app (sin parámetros ni `index.html`) con el menú del sistema; donde no existe, la copia al portapapeles.
+ */
+async function _compartirApp() {
+    const url = new URL('./', location.href).href;
+    if (navigator.share) {
+        try {
+            await navigator.share({ title: 'Horarios', url });
+            return;
+        } catch (e) {
+            if (/** @type {Error} */ (e).name === 'AbortError') return;   // cerró el menú sin compartir
+        }
+    }
+    try {
+        await navigator.clipboard.writeText(url);
+        mostrarToast('Enlace de la app copiado', 'success');
+    } catch {
+        // sin permiso o sin contexto seguro: se muestra la dirección para copiarla a mano
+        mostrarToast(`No se pudo copiar el enlace: ${url}`, 'error');
+    }
+}
+
+/**
  * Catálogo de atajos. `estado()` devuelve lo que cambia con la situación (ícono o ícono con flecha, título, si está desactivado);
  * `accion(btn)` lo que hace. El orden de este arreglo es el de la lista del selector.
  * @typedef {{ icono?: string, flecha?: { base: string, sentido: 'subir' | 'bajar' }, tachado?: boolean, titulo: string, desactivado?: boolean }} EstadoAtajo
@@ -97,6 +119,11 @@ const CATALOGO = [
         id: 'ayuda', nombre: 'Ayuda', descripcion: 'Abre la ayuda con buscador',
         estado: () => ({ icono: '#icon-help', titulo: 'Ayuda' }),
         accion: () => Configuracion.abrirModalAyuda()
+    },
+    {
+        id: 'compartir', nombre: 'Compartir la app', descripcion: 'Envía el enlace de la app, o lo copia si el dispositivo no permite compartir',
+        estado: () => ({ icono: '#icon-share', titulo: 'Compartir la app' }),
+        accion: () => { _compartirApp(); }
     },
     {
         id: 'ajustes', nombre: 'Ajustes', descripcion: 'Abre los ajustes de la app',

@@ -343,79 +343,84 @@ html[data-disposicion-anillo="intercambiado-derecha"] .est-anillo-aro {
 
 /* Tarjeta ancha (PC): según la disposición elegida (html[data-disposicion-linea]) el tiempo trabajado va a la izquierda o a la derecha de la línea
    en vez de arriba; los mosaicos (Faltan, Banco de horas...) y la nota quedan siempre abajo, a todo el ancho. Se mide el ancho de la tarjeta
-   (contenedor #stats-estilo), no el de la ventana: en un móvil, o con la tarjeta angosta, todo queda en una columna. */
+   (contenedor #stats-estilo), no el de la ventana. El dispositivo se distingue igual que en el panel de disposición (mouse o táctil), así lo que se elige
+   es lo que se aplica: en PC las columnas angostas (2 recién a los 1024 px, o 3) miden menos de 28rem y deben respetar la elección. */
 /* Tarjeta ancha (PC) con los mosaicos a un costado: "Faltan" y "Banco de horas" (y "Tiempo fuera") quedan apilados en una columna a la izquierda o a la derecha, y el tiempo
    trabajado y la línea ocupan el resto. Solo con registro o en la semana (sin registro los textos pendientes necesitan el ancho). */
-@container (min-width: 28rem) {
-    html:is([data-disposicion-linea="mosaicos-izquierda"], [data-disposicion-linea="mosaicos-derecha"]) .est-linea:is([data-tipo="registro"], [data-tipo="semana"]) {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(9rem, 12rem);
-        grid-template-areas: "cabecera pie" "linea pie";
-        align-items: start;
-        align-content: start;   /* con el alto reservado de más, las filas no se estiran: la línea queda justo debajo de "Llevás trabajado" */
-        gap: var(--space-md) var(--space-sm);
-    }
+@media (hover: hover) and (pointer: fine) {
+    @container (min-width: 22rem) {
+        html:is([data-disposicion-linea="mosaicos-izquierda"], [data-disposicion-linea="mosaicos-derecha"]) .est-linea:is([data-tipo="registro"], [data-tipo="semana"]) {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(9rem, 12rem);
+            grid-template-areas: "cabecera pie" "linea pie";
+            align-items: start;
+            align-content: start;   /* con el alto reservado de más, las filas no se estiran: la línea queda justo debajo de "Llevás trabajado" */
+            gap: var(--space-md) var(--space-sm);
+        }
 
-    /* Con los mosaicos a la izquierda, el tiempo y la línea forman un bloque centrado en el espacio que queda a su derecha: dos espacios iguales (1fr) a los lados
-       de una columna del ancho justo del contenido, así los textos de la cabecera y de los días siguen arrancando en la misma vertical */
-    html[data-disposicion-linea="mosaicos-izquierda"] .est-linea:is([data-tipo="registro"], [data-tipo="semana"]) {
-        grid-template-columns: minmax(9rem, 12rem) minmax(var(--space-sm), 1fr) minmax(0, max-content) minmax(var(--space-sm), 1fr);
-        grid-template-areas: "pie . cabecera ." "pie . linea .";
-        column-gap: 0;
-        align-content: start;
-    }
+        /* Con los mosaicos a la izquierda, el tiempo y la línea forman un bloque centrado en el espacio que queda a su derecha: dos espacios iguales (1fr) a los lados
+           de una columna del ancho justo del contenido, así los textos de la cabecera y de los días siguen arrancando en la misma vertical */
+        html[data-disposicion-linea="mosaicos-izquierda"] .est-linea:is([data-tipo="registro"], [data-tipo="semana"]) {
+            grid-template-columns: minmax(9rem, 12rem) minmax(var(--space-sm), 1fr) minmax(0, max-content) minmax(var(--space-sm), 1fr);
+            grid-template-areas: "pie . cabecera ." "pie . linea .";
+            column-gap: 0;
+            align-content: start;
+        }
 
-    html:is([data-disposicion-linea="mosaicos-izquierda"], [data-disposicion-linea="mosaicos-derecha"]) .est-linea:is([data-tipo="registro"], [data-tipo="semana"]) .est-linea-cabecera { grid-area: cabecera; }
-    html:is([data-disposicion-linea="mosaicos-izquierda"], [data-disposicion-linea="mosaicos-derecha"]) .est-linea:is([data-tipo="registro"], [data-tipo="semana"]) .est-linea-cuerpo { grid-area: linea; }
+        html:is([data-disposicion-linea="mosaicos-izquierda"], [data-disposicion-linea="mosaicos-derecha"]) .est-linea:is([data-tipo="registro"], [data-tipo="semana"]) .est-linea-cabecera { grid-area: cabecera; }
+        html:is([data-disposicion-linea="mosaicos-izquierda"], [data-disposicion-linea="mosaicos-derecha"]) .est-linea:is([data-tipo="registro"], [data-tipo="semana"]) .est-linea-cuerpo { grid-area: linea; }
 
-    html:is([data-disposicion-linea="mosaicos-izquierda"], [data-disposicion-linea="mosaicos-derecha"]) .est-linea:is([data-tipo="registro"], [data-tipo="semana"]) .est-mosaicos {
-        grid-area: pie;
-        grid-auto-flow: row;
-        grid-auto-columns: auto;
-        align-self: start;
-        margin-top: 0;   /* arriba de su columna, no al pie */
-    }
-}
-
-@container (min-width: 28rem) {
-    html:is([data-disposicion-linea="izquierda"], [data-disposicion-linea="derecha"]) .est-linea {
-        display: grid;
-        /* dos mitades iguales (50/50), con el mismo espacio entre ellas que los mosaicos de abajo, los dos pegados arriba */
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-        grid-template-areas: "cabecera linea" "pie pie";
-        grid-template-rows: auto 1fr;   /* el alto sobrante es de la fila de los mosaicos, que quedan al pie de la tarjeta */
-        align-items: start;
-        gap: var(--space-md) var(--space-sm);
-    }
-
-    html[data-disposicion-linea="derecha"] .est-linea {
-        grid-template-areas: "linea cabecera" "pie pie";
-    }
-
-    /* el mismo margen interno que el texto de los mosaicos, para que el texto de arriba y el de abajo arranquen en la misma vertical del borde de la tarjeta */
-    html:is([data-disposicion-linea="izquierda"], [data-disposicion-linea="derecha"]) .est-linea:not(.sin-cuerpo) :is(.est-linea-cabecera, .est-linea-cuerpo) {
-        padding-inline: var(--space-sm);
-    }
-
-    html:is([data-disposicion-linea="izquierda"], [data-disposicion-linea="derecha"]) .est-linea.sin-cuerpo {
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-areas: "cabecera" "pie";
-    }
-
-    html:is([data-disposicion-linea="izquierda"], [data-disposicion-linea="derecha"]) .est-linea-cabecera { grid-area: cabecera; }
-    html:is([data-disposicion-linea="izquierda"], [data-disposicion-linea="derecha"]) .est-linea-cuerpo { grid-area: linea; }
-    html:is([data-disposicion-linea="izquierda"], [data-disposicion-linea="derecha"]) :is(.est-mosaicos, .est-linea-nota) { grid-area: pie; }
-    html:is([data-disposicion-linea="izquierda"], [data-disposicion-linea="derecha"]) :is(.est-mosaicos, .est-linea-nota) { align-self: end; }
-
-    html[data-disposicion-linea="derecha"] .est-linea:not(.sin-cuerpo) .est-linea-cabecera {
-        align-items: flex-end;
-        text-align: right;
+        html:is([data-disposicion-linea="mosaicos-izquierda"], [data-disposicion-linea="mosaicos-derecha"]) .est-linea:is([data-tipo="registro"], [data-tipo="semana"]) .est-mosaicos {
+            grid-area: pie;
+            grid-auto-flow: row;
+            grid-auto-columns: auto;
+            align-self: start;
+            margin-top: 0;   /* arriba de su columna, no al pie */
+        }
     }
 }
 
-/* Tarjeta angosta (móvil) con los mosaicos a la derecha: "Faltan" y "Banco de horas" (y "Tiempo fuera") quedan apilados en una columna al costado del tiempo y la línea,
-   que ocupan el resto del ancho. Solo con registro o en la semana (sin registro los textos pendientes necesitan el ancho). Con la tarjeta ancha manda la otra disposición (arriba). */
-@container (max-width: 27.99rem) {
+@media (hover: hover) and (pointer: fine) {
+    @container (min-width: 22rem) {
+        html:is([data-disposicion-linea="izquierda"], [data-disposicion-linea="derecha"]) .est-linea {
+            display: grid;
+            /* dos mitades iguales (50/50), con el mismo espacio entre ellas que los mosaicos de abajo, los dos pegados arriba */
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            grid-template-areas: "cabecera linea" "pie pie";
+            grid-template-rows: auto 1fr;   /* el alto sobrante es de la fila de los mosaicos, que quedan al pie de la tarjeta */
+            align-items: start;
+            gap: var(--space-md) var(--space-sm);
+        }
+
+        html[data-disposicion-linea="derecha"] .est-linea {
+            grid-template-areas: "linea cabecera" "pie pie";
+        }
+
+        /* el mismo margen interno que el texto de los mosaicos, para que el texto de arriba y el de abajo arranquen en la misma vertical del borde de la tarjeta */
+        html:is([data-disposicion-linea="izquierda"], [data-disposicion-linea="derecha"]) .est-linea:not(.sin-cuerpo) :is(.est-linea-cabecera, .est-linea-cuerpo) {
+            padding-inline: var(--space-sm);
+        }
+
+        html:is([data-disposicion-linea="izquierda"], [data-disposicion-linea="derecha"]) .est-linea.sin-cuerpo {
+            grid-template-columns: minmax(0, 1fr);
+            grid-template-areas: "cabecera" "pie";
+        }
+
+        html:is([data-disposicion-linea="izquierda"], [data-disposicion-linea="derecha"]) .est-linea-cabecera { grid-area: cabecera; }
+        html:is([data-disposicion-linea="izquierda"], [data-disposicion-linea="derecha"]) .est-linea-cuerpo { grid-area: linea; }
+        html:is([data-disposicion-linea="izquierda"], [data-disposicion-linea="derecha"]) :is(.est-mosaicos, .est-linea-nota) { grid-area: pie; }
+        html:is([data-disposicion-linea="izquierda"], [data-disposicion-linea="derecha"]) :is(.est-mosaicos, .est-linea-nota) { align-self: end; }
+
+        html[data-disposicion-linea="derecha"] .est-linea:not(.sin-cuerpo) .est-linea-cabecera {
+            align-items: flex-end;
+            text-align: right;
+        }
+    }
+}
+
+/* Táctil (móvil y tableta) con los mosaicos a la derecha: "Faltan" y "Banco de horas" (y "Tiempo fuera") quedan apilados en una columna al costado del tiempo y la línea,
+   que ocupan el resto del ancho. Solo con registro o en la semana (sin registro los textos pendientes necesitan el ancho). Con mouse manda la disposición de PC (arriba). */
+@media not all and (hover: hover) and (pointer: fine) {
     html[data-mosaicos-linea="derecha"] .est-linea:is([data-tipo="registro"], [data-tipo="semana"]) {
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(7rem, 8.5rem);

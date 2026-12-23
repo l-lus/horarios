@@ -132,6 +132,9 @@ export const DEMORA_ARRANQUE_MS = Object.freeze({
     FERIADOS: 4000,
 });
 
+// Pausa (ms) entre dos preguntas seguidas, para que la primera termine de cerrarse antes de abrir la siguiente
+export const PAUSA_ENTRE_PREGUNTAS_MS = 500;
+
 // Estado de cada día de la semana en la tarjeta de fichaje (lo calcula el servicio; la vista lo traduce a colores y textos)
 export const ESTADO_DIA = Object.freeze({
     ESPECIAL: 'especial',          // licencia, feriado... (sin horas)

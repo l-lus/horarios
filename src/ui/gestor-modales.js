@@ -16,6 +16,8 @@ function registrarAccionVolver(modalId, fn) {
 let _navegandoHaciaAtras = false;
 let _popstatesAIgnorar = 0;
 let _resetPopstatesTimeout = null;
+/** Popstate provocados por un `history.back()` propio: no son un «Atrás» de la persona */
+const _popstatesPropios = new WeakSet();
 
 function _ignorarProximoPopstate() {
     _popstatesAIgnorar++;
@@ -115,6 +117,7 @@ function _ejecutarAccionCierre(modalId) {
 window.addEventListener('popstate', (event) => {
     if (_popstatesAIgnorar > 0) {
         _popstatesAIgnorar--;
+        _popstatesPropios.add(event);
         return;
     }
 
@@ -269,13 +272,16 @@ function preguntar(modalId, preparar, valorSiSeCancela) {
             else cerrar(modalId);
             resolve(valor);
         }
-        function alRetroceder() {
+        /** @param {PopStateEvent} event */
+        function alRetroceder(event) {
+            // el popstate atrasado del modal que se acaba de cerrar no cancela esta pregunta
+            if (_popstatesPropios.has(event)) return;
             soltar();
             resolve(valorSiSeCancela);
         }
 
         desconectar = preparar(responder);
-        window.addEventListener('popstate', alRetroceder, { once: true });
+        window.addEventListener('popstate', alRetroceder);
         if (modalPadreId) alternar(modalPadreId, modalId);
         else abrir(modalId);
     });

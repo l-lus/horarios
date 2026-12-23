@@ -1,4 +1,4 @@
-import { STORAGE_KEYS } from '../core/constantes.js';
+import { STORAGE_KEYS, PAUSA_ENTRE_PREGUNTAS_MS } from '../core/constantes.js';
 import { FERIADOS_AR } from '../data/feriados.js';
 import { TiempoUtils } from '../core/tiempo-utils.js';
 import { Almacenamiento } from '../core/almacenamiento.js';
@@ -53,9 +53,13 @@ async function chequearYNotificar() {
         return true;
     });
 
+    let yaPregunto = false;
     for (const tipo of TIPOS_CATALOGO) {
         const delTipo = pendientes.filter(f => _tipoDe(f) === tipo);
-        if (delTipo.length) await _preguntarYRegistrar(prefijoMes, tipo, delTipo);
+        if (!delTipo.length) continue;
+        if (yaPregunto) await TiempoUtils.esperar(PAUSA_ENTRE_PREGUNTAS_MS);
+        await _preguntarYRegistrar(prefijoMes, tipo, delTipo);
+        yaPregunto = true;
     }
 }
 

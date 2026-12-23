@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'horarios-';
-const CACHE_NAME = `${CACHE_PREFIX}v261216.2013-cache`;
+const CACHE_NAME = `${CACHE_PREFIX}v261223.1832-cache`;
 const urlsToCache = [
   './',
   './index.html',

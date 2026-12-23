@@ -27,6 +27,10 @@ function _marcarProcesado(fecha) {
     Almacenamiento.setItem(SK_PROCESADOS, JSON.stringify([...set]), true);
 }
 
+/** Tipos de día que puede traer el catálogo; el orden es el de las preguntas al abrir la app */
+const TIPOS_CATALOGO = ['feriado', 'asueto'];
+const _tipoDe = f => f.tipo || 'feriado';
+
 function _getFeriadosDelMes() {
     const hoy = new Date();
     const anioActual = hoy.getFullYear();
@@ -49,19 +53,29 @@ async function chequearYNotificar() {
         return true;
     });
 
-    if (!pendientes.length) return;
+    for (const tipo of TIPOS_CATALOGO) {
+        const delTipo = pendientes.filter(f => _tipoDe(f) === tipo);
+        if (delTipo.length) await _preguntarYRegistrar(prefijoMes, tipo, delTipo);
+    }
+}
+
+/** Una pregunta por tipo: quien no tiene el asueto puede rechazarlo y aceptar igual los feriados. */
+async function _preguntarYRegistrar(prefijoMes, tipo, pendientes) {
+    const config = TiposRegistro.obtenerTipoPorId(tipo);
+    if (!config) return;
+    const { emoji, label, labelPlural } = config;
 
     while (EstadoApp._notify().hayUIBloqueante()) {
         await TiempoUtils.esperar(2000);
     }
 
     const nombreMes = TiempoUtils.formatoTituloMes(prefijoMes).split(' ')[0];
-    const lineas = pendientes.map(f => `🎉 ${TiempoUtils.obtenerNombreDia(f.fecha)} ${parseInt(f.fecha.slice(8), 10)} — ${f.nombre}`);
-    const pregunta = pendientes.length > 1 ? `¿Querés agregar estos ${pendientes.length} días como Feriado?` : '¿Querés agregar este día como Feriado?';
+    const lineas = pendientes.map(f => `${emoji} ${TiempoUtils.obtenerNombreDia(f.fecha)} ${parseInt(f.fecha.slice(8), 10)} — ${f.nombre}`);
+    const pregunta = pendientes.length > 1 ? `¿Querés agregar estos ${pendientes.length} días como ${label}?` : `¿Querés agregar este día como ${label}?`;
     const texto = `${lineas.join('\n')}\n\n${pregunta}`;
 
     const confirmo = await EstadoApp._notify().confirmarModal(texto, 'Sí', '#icon-check', {
-        titulo: pendientes.length > 1 ? `Feriados de ${nombreMes}` : `Feriado de ${nombreMes}`,
+        titulo: pendientes.length > 1 ? `${labelPlural} de ${nombreMes}` : `${label} de ${nombreMes}`,
         labelCancel: 'No'
     });
 
@@ -70,7 +84,7 @@ async function chequearYNotificar() {
     if (confirmo) {
         for (const feriado of pendientes) {
             // El nombre del feriado va como descripción del registro, hasta la última palabra que entre en el largo máximo de las notas
-            await OperacionesLote.registrarDiaEspecial(feriado.fecha, 'feriado', S.notasHastaPalabra(feriado.nombre));
+            await OperacionesLote.registrarDiaEspecial(feriado.fecha, tipo, S.notasHastaPalabra(feriado.nombre));
         }
     }
 }
@@ -82,6 +96,7 @@ async function chequearYNotificar() {
  * @typedef {Object} ItemFeriado
  * @property {string} fecha
  * @property {string} nombre
+ * @property {string} tipo 'feriado' o 'asueto'
  * @property {string | null} nota descripción que llevaría el registro
  * @property {'agregar' | 'actualizar' | 'conflicto'} estado
  * @property {string | null} actual agregar: null; actualizar: la descripción actual; conflicto: qué hay registrado ese día
@@ -96,13 +111,15 @@ function _describirRegistro(r) {
 /** @returns {ItemFeriado | null} null si el día ya está al día */
 function _clasificar(f) {
     const nota = S.notasHastaPalabra(f.nombre);
+    const tipo = _tipoDe(f);
+    const base = { fecha: f.fecha, nombre: f.nombre, tipo, nota };
     const reg = EstadoApp.registroPorFecha(f.fecha);
-    if (!reg) return { fecha: f.fecha, nombre: f.nombre, nota, estado: 'agregar', actual: null };
-    if (TiposRegistro.obtenerTipoPorCodigo(reg.entrada, reg.salida)?.id === 'feriado') {
+    if (!reg) return { ...base, estado: 'agregar', actual: null };
+    if (TiposRegistro.obtenerTipoPorCodigo(reg.entrada, reg.salida)?.id === tipo) {
         if ((reg.notas || null) === nota) return null;
-        return { fecha: f.fecha, nombre: f.nombre, nota, estado: 'actualizar', actual: reg.notas || null };
+        return { ...base, estado: 'actualizar', actual: reg.notas || null };
     }
-    return { fecha: f.fecha, nombre: f.nombre, nota, estado: 'conflicto', actual: _describirRegistro(reg) };
+    return { ...base, estado: 'conflicto', actual: _describirRegistro(reg) };
 }
 
 /**
@@ -139,7 +156,7 @@ async function aplicar(selecciones) {
     const acciones = pendientes.filter(i => {
         const sel = elegidas.get(i.fecha);
         return sel && (i.estado !== 'conflicto' || sel.reemplazar);
-    }).map(i => ({ fecha: i.fecha, nota: i.nota, reemplazar: i.estado === 'conflicto' }));
+    }).map(i => ({ fecha: i.fecha, tipo: i.tipo, nota: i.nota, reemplazar: i.estado === 'conflicto' }));
     // Los del mes en curso que se vieron y no se eligieron no vuelven a preguntarse al abrir la app
     const prefijoMes = TiempoUtils.obtenerFechaHoy().slice(0, 7);
     pendientes.filter(i => i.fecha.startsWith(prefijoMes)).forEach(i => _marcarProcesado(i.fecha));

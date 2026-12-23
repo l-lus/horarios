@@ -423,8 +423,7 @@ function actualizarUI(idNuevo = null, soloReloj = false, animarCard = false, sin
     actualizarEstadoBotonTimerMain(sinAnimarTitulo);
     if (TarjetaLote.getModoLoteActivo()) actualizarBotonLote();
     if (Calendario.getVistaHistoricoCalendario()) {
-        const selector = $('calendario-selector-meses');
-        if (selector && selector.style.display !== 'none') {
+        if (Calendario.selectorMesesAbierto()) {
             // el reloj no cierra el selector: de eso se encarga su propio temporizador de inactividad (ver calendario.js)
             if (!soloReloj && !Calendario._selectorMesesProtegido()) Calendario._cerrarSelectorMeses(idNuevo);
         } else if (!soloReloj || Calendario._dibujadoOtroDia()) {
@@ -478,7 +477,8 @@ function _forzarVista(nuevaVista, renderFn) {
 
 function alternarVista() {
     const nuevaVista = EstadoApp.vistaActual() === 'semana' ? 'diaria' : 'semana';
-    _forzarVista(nuevaVista, () => actualizarUI());
+    // el histórico no depende de la vista (día/semana): se deja intacto para que no se reconstruya (parpadeo) ni pierda su scroll
+    _forzarVista(nuevaVista, () => actualizarUI(null, true));
 }
 
 function bindEventos() {
@@ -489,9 +489,9 @@ function bindEventos() {
     HoverBarra.conectarTextos({
         mostrar: (stats, mensaje) => {
             const num = $('stats-semana');
-            if (num && stats !== null) Animaciones._animarTextoHover(num, () => { num.textContent = stats; });
+            if (num) Animaciones._animarTextoHover(num, () => { num.textContent = stats; });
             const msg = $('stats-mensaje');
-            if (msg && mensaje !== null) Animaciones._animarTextoHover(msg, () => { msg.classList.remove('hidden'); msg.textContent = mensaje; });
+            if (msg) Animaciones._animarTextoHover(msg, () => { msg.classList.remove('hidden'); msg.textContent = mensaje; });
         },
         restaurar: () => {
             const num = $('stats-semana');

@@ -3,19 +3,23 @@
 // ====================================================================
 // APP_VERSION debe coincidir con el prefijo de CACHE_NAME en sw.js (lo valida tests/architecture.test.mjs).
 export const APP_NOMBRE = 'LUSHIBOSCA';
-export const APP_VERSION = 'v261110';
+export const APP_VERSION = 'v261223';
 
 export const APP_STORAGE_PREFIX = 'horarios_';
 
 export const STORAGE_KEYS = Object.freeze({
     TEMA_OSCURO: 'temaOscuro',
+    ENFASIS: 'enfasis',                           // énfasis de color (tarjeta de fichaje, sliders, días laborales, flechas de tarjetas, botones de período y de perfil, badge del perfil activo): ver ui/gestor-temas.js; es de cada perfil
     VISTA_ACTUAL: 'vistaActual',
     MODO_ESTADISTICAS: 'modoEstadisticas',
     HOVER_POPUP: 'hoverPopupCalendario',
     RUEDA_CALENDARIO: 'ruedaCalendario',
     REDUCIR_ANIMACIONES: 'reducirAnimaciones',
     FORMATO_CORTO_STATS: 'formatoCortoStats',
-    ESTILO_CALENDARIO: 'estiloCalendario',
+    ESTILO_CALENDARIO: 'estiloCalendario',   // redondeado, cuadrado, capsula o minimo (ver core/estilo-calendario.js)
+    ESTILO_CALENDARIO_VARIANTE_ARO: 'estiloCalendarioVarianteAro',         // la variante de Redondeado, Cuadrado y Cápsula
+    ESTILO_CALENDARIO_VARIANTE_MINIMO: 'estiloCalendarioVarianteMinimo',   // la variante de Mínimo
+    CALENDARIO_ATRIBUTOS: 'calendarioAtributos',   // estilo, familia y variante ya resueltos, para el primer pintado (tema-inicial.js)
     POSICION_HEADER: 'posicionHeader',            // dónde va el encabezado en PC: arriba, abajo, izquierda o derecha (ver core/posicion-header.js)
     POSICION_HEADER_MOVIL: 'posicionHeaderMovil', // ídem en móvil: solo arriba o abajo
     LINEA_MOSAICOS: 'lineaMosaicos',        // estilo línea de tiempo con la tarjeta angosta (móvil): los mosaicos Faltan y Banco de horas abajo o a la derecha
@@ -34,6 +38,7 @@ export const STORAGE_KEYS = Object.freeze({
     IGNORAR_OBJETIVO_POR_REGISTRO: 'ignorarObjetivoPorRegistro',
     FONDO_CARD: 'fondoCard',
     PERSISTIR_TARJETAS: 'persistirTarjetas',
+    ATAJOS: 'atajosRapidos',   // los botones de la tarjeta de atajos, en orden (de cada perfil; ver services/atajos.js)
     ORDEN_CARDS: 'ordenCards',
     ORDEN_CARDS_MOVIL: 'ordenCardsMovil',
     COLUMNAS_CARDS: 'columnasCards',   // cuántas tarjetas hay en cada columna de escritorio de 2 columnas (se corta el orden de ORDEN_CARDS)
@@ -46,6 +51,10 @@ export const STORAGE_KEYS = Object.freeze({
     PERFILES: 'perfiles',
     HISTORY: 'history',
     GIST_TOKEN: 'gistToken',
+    DRIVE_REFRESH_TOKEN: 'driveRefreshToken',   // global, como el token de GitHub: una cuenta de Google por navegador
+    DRIVE_CUENTA: 'driveCuenta',   // el correo de la cuenta conectada, solo para mostrarlo
+    DRIVE_OAUTH_PENDIENTE: 'driveOauthPendiente',   // state y code_verifier mientras se autoriza en Google (vencen a los 10 minutos)
+    DRIVE_OAUTH_RETORNO: 'driveOauthRetorno',   // lo que dejó oauth-callback.html al volver de Google (code o error, y el state)
     BIENVENIDA_VISTA: 'bienvenidaVista',
     FERIADOS_PROCESADOS: 'feriadosAR_procesados',
     PUSH_ANTICIPACION_MIN: 'pushAnticipacionMin',
@@ -61,11 +70,14 @@ export const STORAGE_KEYS = Object.freeze({
     STATS_HABILITADO: 'statsHabilitado',
 
     BREAK_TIME: (perfilId) => `breakStartTime_${perfilId}`,
-    GIST_LIMITE: (tipo) => `gistSyncLimite_${tipo}`,
+    SYNC_LIMITE: (tipo) => `gistSyncLimite_${tipo}`,   // límite por hora de la sincronización automática (el nombre guardado viene de cuando solo había Gist)
     MES_EXPANDIDO: (clave) => `mes-${clave}-expandido`,
     ANIO_EXPANDIDO: (anioId) => `anio-${anioId}-expandido`,
     CARD_VISIBLE: (cual) => `cardVisible_${cual}`,
 });
+
+// Los énfasis de color, en el orden en que se muestran (copiados en core/tema-inicial.js: un test verifica que coincidan)
+export const ENFASIS_IDS = ['predeterminado', 'lima', 'naranja', 'neutro', 'violeta', 'azul', 'rosa', 'turquesa'];
 
 // Fondo de la tarjeta de estado de un perfil nuevo o restablecido
 export const FONDO_CARD_POR_DEFECTO = 'golden-gate';
@@ -76,6 +88,8 @@ export const CLAVES_AJUSTES_INSTALACION = Object.freeze([
     STORAGE_KEYS.REDUCIR_ANIMACIONES,
     STORAGE_KEYS.FORMATO_CORTO_STATS,
     STORAGE_KEYS.ESTILO_CALENDARIO,
+    STORAGE_KEYS.ESTILO_CALENDARIO_VARIANTE_ARO,
+    STORAGE_KEYS.ESTILO_CALENDARIO_VARIANTE_MINIMO,
     STORAGE_KEYS.POSICION_HEADER,
     STORAGE_KEYS.POSICION_HEADER_MOVIL,
     STORAGE_KEYS.HOVER_POPUP,
@@ -91,8 +105,8 @@ export const CLAVES_AJUSTES_INSTALACION = Object.freeze([
 ]);
 
 // Tarjetas que se pueden ocultar y reordenar, en su orden por defecto (la de fichaje con la barra de progreso va siempre arriba y no cuenta).
-// En escritorio las dos últimas pasan a la columna derecha.
-export const CARDS = Object.freeze(['registrar', 'estadisticas', 'historico']);
+// En escritorio, Registros y las que la siguen (la de atajos) pasan a la columna derecha (ver services/orden-cards.js).
+export const CARDS = Object.freeze(['registrar', 'estadisticas', 'historico', 'atajos']);
 // Tarjetas que se pueden ubicar: las anteriores más la de estado ("Hoy", id `stats-card`), que se mueve pero no se oculta. Va primera por defecto.
 export const CARDS_ORDEN = Object.freeze(['estado', ...CARDS]);
 
@@ -112,10 +126,14 @@ export const TOAST_MS = Object.freeze({
 
 // Demora (ms) de las tareas que se lanzan al arrancar la app, para no competir con el primer render
 export const DEMORA_ARRANQUE_MS = Object.freeze({
+    AUTO_SYNC: 2000,
     AVISO_PUSH: 2000,
     REGISTRAR_USO: 3000,
     FERIADOS: 4000,
 });
+
+// Pausa (ms) entre dos preguntas seguidas, para que la primera termine de cerrarse antes de abrir la siguiente
+export const PAUSA_ENTRE_PREGUNTAS_MS = 500;
 
 // Estado de cada día de la semana en la tarjeta de fichaje (lo calcula el servicio; la vista lo traduce a colores y textos)
 export const ESTADO_DIA = Object.freeze({
@@ -146,5 +164,10 @@ export const MS_DIA = MINUTOS_DIA * 60 * 1000;
 export const horasGte = (valor, objetivo) => (valor - objetivo) > -EPS_HORAS;
 export const horasEq = (valor, objetivo) => Math.abs(valor - objetivo) < EPS_HORAS;
 
-/** Cortes de ancho que cambian el diseño (el CSS usa los mismos valores en sus @media): desde ESCRITORIO hay 2 columnas y desde ANCHO, 3. Mantenerlos juntos acá evita que el orden de tarjetas y la transición de layout discrepen. */
-export const CORTES_LAYOUT = Object.freeze({ ESCRITORIO: '(min-width: 1024px)', ANCHO: '(min-width: 1400px)' });
+/** Cortes de ancho que cambian el diseño (el CSS usa los mismos valores en sus @media; ANCHO solo lo usa el JS, que fija data-columnas): desde ESCRITORIO hay 2 columnas y desde ANCHO, 3; hasta TABLETA el diseño es de una columna angosta y hasta MOVIL los modales ocupan todo el alto. Mantenerlos juntos acá evita que el orden de tarjetas, la transición de layout y la barra discrepen. */
+export const CORTES_LAYOUT = Object.freeze({
+    ESCRITORIO: '(min-width: 1024px)',
+    ANCHO: '(min-width: 1400px)',
+    TABLETA: '(max-width: 767px)',
+    MOVIL: '(max-width: 600px)',
+});

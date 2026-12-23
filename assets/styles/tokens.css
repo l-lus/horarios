@@ -27,6 +27,11 @@
     --text-md: 1.125rem;
     --text-lg: 1.25rem;
     --text-xl: 1.8rem;
+    /* Números grandes de la tarjeta de estado (duraciones y emojis de sus diseños) */
+    --text-2xl: 1.5rem;
+    --text-3xl: 2rem;
+    --text-4xl: 2.6rem;
+    --text-5xl: 3.4rem;
 
     /* Escala de íconos (todos los símbolos del sprite son 16×16).
        sm: tamaño fijo para etiquetas y badges chicos. md/lg: en em, acompañan al texto. */
@@ -61,7 +66,20 @@
     --c-orange: rgba(210, 120, 50, 0.8);
     --c-gray-btn: #f0f2f8;
     --c-white: #ffffff;
+    /* Brillos que recorren una superficie de color (barra, anillo, destellos): blanco translúcido en cualquier tema */
+    --brillo-suave: rgba(255, 255, 255, 0.35);
+    --brillo: rgba(255, 255, 255, 0.55);
+    --brillo-fuerte: rgba(255, 255, 255, 0.75);
+    /* --c-enfasis (ver el final de este archivo) solo existe con un énfasis elegido; sin él, quien lo usa (la tarjeta de fichaje, los sliders, los días laborales de Ajustes, las flechas de las tarjetas, el botón del período, el del perfil, el badge del perfil activo, el botón de agregar perfil abierto, los botones principales de los modales (.btn-edit), los días laborales del tramo y los badges del modal de respaldo) cae en --c-active del tema, con var(--c-enfasis, var(--c-active)) */
+    --c-on-enfasis: var(--c-white);     /* texto sobre fondos de --c-enfasis: los énfasis claros (lima, naranja, neutro) lo oscurecen */
     --shadow: 0 1px 4px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.04);
+    /* Sombras de elementos sueltos (iguales en todos los temas): punto sobre la barra, perilla del toggle,
+       tarjeta que se arrastra, encabezado abajo y panel que sube desde abajo */
+    --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.45);
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.25);
+    --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.25);
+    --shadow-up-sm: 0 -2px 8px rgba(0, 0, 0, 0.12);
+    --shadow-up: 0 -6px 24px rgba(0, 0, 0, 0.25);
     --radius-sm: 10px;
     --radius-md: 14px;
     --radius-lg: 20px;
@@ -89,7 +107,9 @@
     --dur-giro: 900ms;      /* vuelta completa de un spinner */
     --dur-barra-indeterminada: 1.2s;   /* barrido de la barra de progreso sin porcentaje */
     --dur-pulso: 1.1s;      /* anillo que pulsa en el hito enfocado */
-    --dur-pulso-hoy: 600ms; /* pulso del día de hoy en el calendario */
+    --dur-barrido: 450ms;   /* barrido de luz del destello de hoy (calendario) y del mosaico de balance */
+    --dur-onda: 850ms;      /* aro que sale y se desvanece en ese mismo destello (empieza tras --demora-onda) */
+    --demora-onda: 250ms;
     --dur-parpadeo: 3s;     /* parpadeo del badge de estado */
     --dur-parpadeo-rapido: 1.2s;   /* ídem cuando ya se cumplió el objetivo con la jornada abierta */
     --delay-linea: 0.3s;    /* escalonado de entrada de la línea del día */
@@ -116,10 +136,11 @@
     --z-modal: 100;
     --z-toast: 1000;
     --z-drag: 1100;
-    /* Entrada/salida de modales y popups. El JS depende de estos tiempos: 'listo' a los 280ms
-       y remove() a los 200ms en _registrarCierrePopup. Si se cambian acá, ajustar allá. */
-    --transition-pop-in: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease-out;
-    --transition-pop-out: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.16s ease-in;
+    /* Entrada/salida de modales y popups. popups.js lee --dur-pop-in (marca 'listo') y --dur-pop-out (remove() al cerrar). */
+    --dur-pop-in: 280ms;
+    --dur-pop-out: 200ms;
+    --transition-pop-in: transform var(--dur-pop-in) cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease-out;
+    --transition-pop-out: transform var(--dur-pop-out) cubic-bezier(0.4, 0, 0.2, 1), opacity 160ms ease-in;
 }
 
 html.dark-mode body,
@@ -252,3 +273,83 @@ body[data-theme="medianoche"] {
     --hover: brightness(1.2);
 }
 
+/* ─── ÉNFASIS (se combinan con cualquier tema; sin data-enfasis queda el predeterminado) ───────────────
+   Solo cambian --c-enfasis (y el color del texto sobre él), que usan únicamente la tarjeta de fichaje, los sliders, los días laborales de Ajustes, las flechas de las tarjetas, el botón del período, el del perfil, el badge del perfil activo, el botón de agregar perfil abierto, los botones principales de los modales (.btn-edit), los días laborales del tramo y los badges del modal de respaldo.
+   El primer bloque vale para los temas oscuros; el segundo, con más especificidad, para los claros. Un test vigila que las muestras de ui/gestor-temas.js coincidan. */
+
+html[data-enfasis="lima"] body,
+body[data-enfasis="lima"] {
+    --c-enfasis: #9ab85a;
+    --c-on-enfasis: #1a2e05;
+}
+html[data-enfasis="lima"]:not(.dark-mode):not([data-theme="medianoche"]) body,
+body[data-enfasis="lima"]:not(.dark-mode):not([data-theme="medianoche"]) {
+    --c-enfasis: #4d7c0f;
+    --c-on-enfasis: #ffffff;
+}
+
+html[data-enfasis="naranja"] body,
+body[data-enfasis="naranja"] {
+    --c-enfasis: #d9935f;
+    --c-on-enfasis: #2a1405;
+}
+html[data-enfasis="naranja"]:not(.dark-mode):not([data-theme="medianoche"]) body,
+body[data-enfasis="naranja"]:not(.dark-mode):not([data-theme="medianoche"]) {
+    --c-enfasis: #c2410c;
+    --c-on-enfasis: #ffffff;
+}
+
+html[data-enfasis="neutro"] body,
+body[data-enfasis="neutro"] {
+    --c-enfasis: #d4d4d8;
+    --c-on-enfasis: #18181b;
+}
+html[data-enfasis="neutro"]:not(.dark-mode):not([data-theme="medianoche"]) body,
+body[data-enfasis="neutro"]:not(.dark-mode):not([data-theme="medianoche"]) {
+    --c-enfasis: #3f3f46;
+    --c-on-enfasis: #ffffff;
+}
+
+html[data-enfasis="violeta"] body,
+body[data-enfasis="violeta"] {
+    --c-enfasis: #8c84d4;
+    --c-on-enfasis: #1a1033;
+}
+html[data-enfasis="violeta"]:not(.dark-mode):not([data-theme="medianoche"]) body,
+body[data-enfasis="violeta"]:not(.dark-mode):not([data-theme="medianoche"]) {
+    --c-enfasis: #6d56d6;
+    --c-on-enfasis: #ffffff;
+}
+
+html[data-enfasis="azul"] body,
+body[data-enfasis="azul"] {
+    --c-enfasis: #5b88cc;
+    --c-on-enfasis: #0b1b3a;
+}
+html[data-enfasis="azul"]:not(.dark-mode):not([data-theme="medianoche"]) body,
+body[data-enfasis="azul"]:not(.dark-mode):not([data-theme="medianoche"]) {
+    --c-enfasis: #2563eb;
+    --c-on-enfasis: #ffffff;
+}
+
+html[data-enfasis="rosa"] body,
+body[data-enfasis="rosa"] {
+    --c-enfasis: #d4829f;
+    --c-on-enfasis: #3b0a21;
+}
+html[data-enfasis="rosa"]:not(.dark-mode):not([data-theme="medianoche"]) body,
+body[data-enfasis="rosa"]:not(.dark-mode):not([data-theme="medianoche"]) {
+    --c-enfasis: #be185d;
+    --c-on-enfasis: #ffffff;
+}
+
+html[data-enfasis="turquesa"] body,
+body[data-enfasis="turquesa"] {
+    --c-enfasis: #5fb4c4;
+    --c-on-enfasis: #04222b;
+}
+html[data-enfasis="turquesa"]:not(.dark-mode):not([data-theme="medianoche"]) body,
+body[data-enfasis="turquesa"]:not(.dark-mode):not([data-theme="medianoche"]) {
+    --c-enfasis: #0e7490;
+    --c-on-enfasis: #ffffff;
+}

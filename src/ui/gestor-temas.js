@@ -1,6 +1,8 @@
 import { $ } from '../core/dom.js';
-import { STORAGE_KEYS } from '../core/constantes.js';
+import { siguienteEnCiclo } from '../core/catalogo.js';
+import { STORAGE_KEYS, ENFASIS_IDS } from '../core/constantes.js';
 import { Almacenamiento } from '../core/almacenamiento.js';
+import { EventosApp } from '../core/eventos.js';
 
 // ====================================================================
 // THEME MANAGER MODULE
@@ -20,9 +22,62 @@ const MUESTRAS = Object.freeze({
     crema: { etiqueta: 'Crema', fondo: '#fbf6ee', acento: 'rgba(176, 106, 50, 0.9)' }
 });
 
+// Énfasis de color: se combinan con cualquier tema (<html data-enfasis>, ver el final de tokens.css). 'predeterminado' no pone nada. `acento` es el --c-enfasis tal como vale
+// en los temas oscuros (un test verifica que coincida con tokens.css) y `fondo` sigue al tema que está puesto.
+const ENFASIS = ENFASIS_IDS;
+const FONDO_MUESTRA_ENFASIS = 'var(--bg-body)';   // la mitad del círculo es el fondo del tema actual (oscuro o claro), no un color fijo
+const MUESTRAS_ENFASIS = Object.freeze({
+    predeterminado: { etiqueta: 'Predeterminado', fondo: FONDO_MUESTRA_ENFASIS, acento: 'rgba(76, 114, 172, 0.8)' },
+    lima: { etiqueta: 'Lima', fondo: FONDO_MUESTRA_ENFASIS, acento: '#9ab85a' },
+    naranja: { etiqueta: 'Naranja', fondo: FONDO_MUESTRA_ENFASIS, acento: '#d9935f' },
+    neutro: { etiqueta: 'Neutro', fondo: FONDO_MUESTRA_ENFASIS, acento: '#d4d4d8' },
+    violeta: { etiqueta: 'Violeta', fondo: FONDO_MUESTRA_ENFASIS, acento: '#8c84d4' },
+    azul: { etiqueta: 'Azul', fondo: FONDO_MUESTRA_ENFASIS, acento: '#5b88cc' },
+    rosa: { etiqueta: 'Rosa', fondo: FONDO_MUESTRA_ENFASIS, acento: '#d4829f' },
+    turquesa: { etiqueta: 'Turquesa', fondo: FONDO_MUESTRA_ENFASIS, acento: '#5fb4c4' }
+});
+
 /** Los temas, en el orden en que rota el botón de tema, con lo necesario para dibujar su muestra. */
 function muestras() {
     return TEMAS.map(id => ({ id, ...MUESTRAS[id] }));
+}
+
+/** Los énfasis, en el orden en que se muestran, con lo necesario para dibujar su muestra. */
+function muestrasEnfasis() {
+    return ENFASIS.map(id => ({ id, ...MUESTRAS_ENFASIS[id] }));
+}
+
+/** El énfasis del perfil activo (es de cada perfil, a diferencia del tema). */
+function enfasisGuardado() {
+    const raw = Almacenamiento.getItem(STORAGE_KEYS.ENFASIS, null, true);
+    return ENFASIS.includes(raw) ? raw : 'predeterminado';
+}
+
+function guardarEnfasis(enfasis) {
+    Almacenamiento.setItem(STORAGE_KEYS.ENFASIS, enfasis, true);
+}
+
+/**
+ * Antes el énfasis era uno para todo el dispositivo (clave sin perfil): se copia a cada perfil que todavía no tiene el suyo y se borra la vieja.
+ * @param {string[]} idsPerfiles
+ */
+function migrarEnfasisLegado(idsPerfiles) {
+    const legado = Almacenamiento.getItem(STORAGE_KEYS.ENFASIS, null);
+    if (legado === null) return;
+    idsPerfiles.forEach(id => {
+        const clave = `${STORAGE_KEYS.ENFASIS}_${id}`;
+        if (Almacenamiento.getItem(clave) === null) Almacenamiento.setItem(clave, legado);
+    });
+    Almacenamiento.removeItem(STORAGE_KEYS.ENFASIS);
+}
+
+// Al restaurar un respaldo el énfasis cambia desde el servicio: se relee y se aplica
+EventosApp.on('config:enfasis', () => aplicarEnfasis(enfasisGuardado()));
+
+function aplicarEnfasis(enfasis) {
+    if (enfasis === 'predeterminado' || !ENFASIS.includes(enfasis)) document.documentElement.removeAttribute('data-enfasis');
+    else document.documentElement.setAttribute('data-enfasis', enfasis);
+    sincronizarBarraDelSistema();
 }
 
 function temaGuardado() {
@@ -62,9 +117,7 @@ function sincronizarBarraDelSistema() {
 }
 
 
-function siguienteTema(temaActual) {
-    const idx = TEMAS.indexOf(temaActual);
-    return TEMAS[(idx + 1) % TEMAS.length];
-}
+/** @param {string} temaActual */
+const siguienteTema = (temaActual) => siguienteEnCiclo(TEMAS, temaActual);
 
-export const GestorTemas = { temaGuardado, aplicarTema, siguienteTema, muestras, MUESTRAS };
+export const GestorTemas = { temaGuardado, aplicarTema, siguienteTema, muestras, MUESTRAS, enfasisGuardado, guardarEnfasis, migrarEnfasisLegado, aplicarEnfasis, muestrasEnfasis, MUESTRAS_ENFASIS };

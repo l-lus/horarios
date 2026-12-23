@@ -27,6 +27,7 @@
     }
 }
 
+/* Rebote del ícono del botón Fichar al cargar la página (ver llamarAtencionFicharAlCargar): una sola vez; solo transform */
 @keyframes llamarAtencion {
     0% {
         transform: scale(1, 1);
@@ -51,6 +52,11 @@
     100% {
         transform: scale(1, 1);
     }
+}
+
+.btn-register .icon.llamar-atencion {
+    transform-origin: bottom;
+    animation: llamarAtencion var(--dur-ambiente) ease-in-out 1;
 }
 
 @keyframes mutacionSalida {
@@ -130,12 +136,6 @@
     100% { scale: 2; opacity: 0; }
 }
 
-/* Aro del botón de instalar: crece y se desvanece (la misma idea que el pulso de un hito, más contenido porque el botón es grande) */
-@keyframes instalar-pulso {
-    from { transform: scale(1); opacity: 0.75; }
-    to { transform: scale(1.6); opacity: 0; }
-}
-
 @keyframes campo-flash {
 
     0%,
@@ -158,69 +158,99 @@ button.campo-flash {
     animation: campo-flash var(--dur-flash) ease-in-out 2;
 }
 
-/* Destello de "hoy" en el calendario (botón Hoy). Sin registro no hay nada de color que resaltar: un aro del color del texto que aparece y se apaga
-   alrededor del día. Con registro ver calendario-hoy-pulso más abajo */
-@keyframes calendario-hoy-flash {
-
-    0%,
-    60%,
-    100% {
-        outline: 2px solid transparent;
-        outline-offset: 1px;
-    }
-
-    20%,
-    40% {
-        outline: 2px solid var(--text-main);
-        outline-offset: 1px;
-    }
+/* Con énfasis personalizado el botón del perfil tiene fondo de color y borde transparente:
+   en lugar del destello de borde, pulsa la opacidad como el badge "En curso" mientras dura la sincronización */
+html[data-enfasis] .header-profile-btn {
+    transition: border-color var(--dur-slow), opacity var(--dur-fast);
 }
 
-.calendario-dia.hoy.campo-flash {
-    animation: calendario-hoy-flash var(--dur-flash) ease-in-out 2;
+html[data-enfasis] .header-profile-btn.sincronizando {
+    animation: estadoBadgeParpadeo var(--dur-parpadeo-rapido) ease-in-out infinite;
 }
 
-/* Con registro el destello es un pulso de la parte de color de cada estilo (el relleno, el aro, la barra o el punto): brilla con el color
-   del día (sin crecer). El resplandor (drop-shadow) sigue lo que cada estilo dibuja, así que no hace falta una versión por estilo; solo filter */
-@keyframes calendario-hoy-pulso {
-
-    0%,
-    100% {
-        filter: drop-shadow(0 0 0 transparent) brightness(1);
-    }
-
-    50% {
-        filter: drop-shadow(0 0 3px var(--cal-color)) drop-shadow(0 0 7px var(--cal-color)) brightness(1.3);
-    }
-}
-
-.calendario-dia.hoy.campo-flash:not(.dia-sin-registro, .dia-filtrado) {
+/* Destello de "hoy" en el calendario (botón Hoy) y del mosaico de balance de la línea de tiempo en la carga: una sola pasada de ~1 s, solo transform/opacity.
+   Lo arma Animaciones._aplicarFlash: agrega al elemento una capa temporal (.destello-capa) con un barrido de luz que cruza el relleno de izquierda a derecha
+   (--dur-barrido) y, a mitad de camino, un aro del color del día (--onda-color) que se agranda y se desvanece (onda). Sin registro no hay relleno que recorrer:
+   solo la onda, con el color del texto. Con "reducir animaciones" no hay barrido y el aro solo se desvanece. */
+.calendario-dia.destello-hoy {
+    --onda-color: var(--cal-color);
+    --onda-escala: 1.5;
     z-index: 2;
-    animation: calendario-hoy-pulso var(--dur-pulso-hoy) ease-in-out 2;
 }
 
-/* Destello del mosaico de balance (Faltan cubierto / Extra / Objetivo cumplido) de la línea de tiempo en la carga: el mismo pulso del día de hoy del calendario con registro,
-   con el color del tono del mosaico */
-@keyframes mosaico-flash {
-
-    0%,
-    100% {
-        filter: drop-shadow(0 0 0 transparent) brightness(1);
-    }
-
-    50% {
-        filter: drop-shadow(0 0 3px var(--tono)) drop-shadow(0 0 7px var(--tono)) brightness(1.3);
-    }
+.calendario-dia.destello-hoy:is(.dia-sin-registro, .dia-filtrado) {
+    --onda-color: var(--text-main);
 }
 
 .est-mosaico.mosaico-flash {
+    --onda-color: var(--tono);
+    --onda-escala: 1.12;
     position: relative;
     z-index: 2;
-    animation: mosaico-flash var(--dur-pulso-hoy) ease-in-out 2;
+}
+
+.destello-capa,
+.destello-recorte,
+.destello-onda {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+}
+
+.destello-recorte {
+    overflow: hidden;
+}
+
+.destello-franja {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 60%;
+    background: linear-gradient(105deg, transparent, var(--brillo-fuerte) 50%, transparent);
+    transform: translateX(-100%);
+    will-change: transform;
+    animation: destello-barrido var(--dur-barrido) ease-in-out forwards;
+}
+
+@keyframes destello-barrido {
+    to {
+        transform: translateX(170%);
+    }
+}
+
+.destello-onda {
+    box-sizing: border-box;
+    border: 2px solid var(--onda-color);
+    opacity: 0;
+    will-change: transform, opacity;
+    animation: destello-onda var(--dur-onda) ease-out var(--demora-onda) forwards;
+}
+
+@keyframes destello-onda {
+    from {
+        transform: scale(1);
+        opacity: 0.9;
+    }
+
+    to {
+        transform: scale(var(--onda-escala, 1.4));
+        opacity: 0;
+    }
+}
+
+:root[data-motion="reduce"] .destello-recorte {
+    display: none;
+}
+
+:root[data-motion="reduce"] :is(.calendario-dia.destello-hoy, .est-mosaico.mosaico-flash) {
+    --onda-escala: 1;
 }
 
 /* Filas de ajustes: sin borde propio y dentro de un contenedor con overflow hidden,
    así que el resalte va como sombra interna */
+/* Sin opacity en `to`: la entrada termina en la opacidad propia de la celda (0.5 en un día no laborable sin registro), así no salta al terminar */
 @keyframes calendarioEntradaDia {
     from {
         opacity: 0;
@@ -228,7 +258,6 @@ button.campo-flash {
     }
 
     to {
-        opacity: 1;
         transform: none;
     }
 }
@@ -341,13 +370,58 @@ button.campo-flash-color {
     }
 }
 
-.btn-register .icon.fichaje-ok {
-    color: var(--c-green);
+.btn-register .icon:is(.fichaje-ok, .fichaje-error) {
     transform-origin: center;
     animation: fichaje-ok var(--dur-fichaje-ok) both;
 }
 
-/* Se deja puesta a propósito: evita que vuelva el llamarAtencion recién fichado */
+.btn-register .icon.fichaje-ok {
+    color: var(--c-green);
+}
+
+.btn-register .icon.fichaje-error {
+    color: var(--c-red);
+}
+
+/* Feedback de color del botón Fichar (ver destellarResultadoFichar): aro que parpadea dos veces, solo con opacity */
+.btn-register::after {
+    content: '';
+    position: absolute;
+    inset: 10px 0;
+    border: 2px solid var(--fb-color, transparent);
+    border-radius: var(--radius-full);
+    opacity: 0;
+    pointer-events: none;
+}
+
+.btn-register.fichar-feedback::after {
+    animation: fichar-feedback var(--dur-flash) ease-in-out 2;
+}
+
+.fichar-feedback--success { --fb-color: var(--c-green); }
+.fichar-feedback--error,
+.fichar-feedback--warning { --fb-color: var(--c-red); }
+.fichar-feedback--info { --fb-color: var(--c-blue); }
+
+html[data-enfasis] .btn-register::after {
+    inset: 0;
+}
+
+/* Con énfasis el botón siempre está sobre el relleno del acento (la píldora), donde el verde, el rojo o el azul no se distinguen: aro e ícono van con el color del texto
+   (el resultado lo dicen el ícono —check o X— y el aviso) */
+html[data-enfasis] .btn-register:is(.fichar-feedback, :has(.icon:is(.fichaje-ok, .fichaje-error))) {
+    --fb-color: var(--c-on-enfasis);
+}
+
+html[data-enfasis] .btn-register .icon:is(.fichaje-ok, .fichaje-error) {
+    color: var(--c-on-enfasis);
+}
+
+@keyframes fichar-feedback {
+    0%, 60%, 100% { opacity: 0; }
+    20%, 40% { opacity: 1; }
+}
+
 .btn-register .icon.fichaje-ok-vuelta {
     transform-origin: center;
     animation: fichaje-ok-vuelta var(--dur-fichaje-vuelta) ease-out;
@@ -387,7 +461,7 @@ button.campo-flash-color {
 
     :is([id^="btn-toggle-"],
         #btn-reporte,
-        .icon-btn, .time-btn, .btn-increment, .filter-btn, .btn-gist, .card-section-title, .cal-popup-btn-accion,
+        .icon-btn, .time-btn, .btn-increment, .filter-btn, .card-section-title, .cal-popup-btn-accion,
         .btn-delete, .btn-cancel, .stats-number, .btn-export, .btn-merge, .btn-backup, .btn-edit, .cal-popup-btn-edit,
         .calendario-nav button, .btn-settings, .ayuda-indice-item, .btn-register, .input-icon-btn):hover:not(:disabled) {
         filter: var(--hover);
@@ -473,6 +547,15 @@ button.campo-flash-color {
         flex-direction: column;
     }
 
+    .atajos-grid {
+        grid-template-columns: repeat(10, 1fr);
+    }
+
+    .atajo-btn {
+        height: auto;
+        aspect-ratio: 1;
+    }
+
     #lista-registros {
         max-height: 1100px;
         overflow-y: auto;
@@ -494,6 +577,17 @@ button.campo-flash-color {
         max-width: 800px;
     }
 
+    #modal-respaldo .modal-content {
+        max-width: 900px;
+    }
+
+    #modal-respaldo .respaldo-cols {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: var(--space-md) var(--space-xl);
+        align-items: start;
+    }
+
     #modal-config .modal-config-cols {
         display: grid;
         grid-template-columns: 1fr 1fr;
@@ -501,8 +595,8 @@ button.campo-flash-color {
         align-items: start;
     }
 
-    #modal-config .modal-panel-footer .btn-cancel,
-    #modal-ayuda .modal-panel-footer .btn-cancel {
+    /* En el onboarding (con tema y ayuda al lado) el 50% solo rige en escritorio; fuera de él, en todos los anchos (base.css) */
+    #modal-config .modal-panel-footer .btn-cancel {
         width: 50%;
         margin: 0 auto;
     }

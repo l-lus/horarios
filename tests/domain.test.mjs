@@ -291,19 +291,23 @@ test('ImportarExportar: exportación, validación y restauración de flags de co
         descHitosNumero: true,
         cicloHintAuto: true,
         formatoCortoStats: false,
-        estiloCalendario: 'legacy',
+        estiloCalendario: 'redondeado',
+        estiloCalendarioVarianteAro: 'legacy',
+        estiloCalendarioVarianteMinimo: 'subrayado',
         posicionHeader: 'top',
         posicionHeaderMovil: 'top',
         hoverPopupCalendario: false,
         ruedaCalendario: true,
         persistirTarjetas: true,
         fondoCard: 'golden-gate',
-        ordenCards: ['estado', 'registrar', 'estadisticas', 'historico'],
-        ordenCardsMovil: ['estado', 'registrar', 'estadisticas', 'historico'],
-        columnasCards: [3, 1],
-        ordenCards3: ['estado', 'registrar', 'estadisticas', 'historico'],
-        columnasCards3: [3, 1],
-        tarjetasVisibles: { registrar: true, estadisticas: true, historico: true }
+        enfasis: 'predeterminado',
+        atajosRapidos: ['personalizar', 'notificaciones', 'respaldo', 'ayuda', 'compartir'],
+        ordenCards: ['estado', 'registrar', 'estadisticas', 'historico', 'atajos'],
+        ordenCardsMovil: ['estado', 'registrar', 'estadisticas', 'historico', 'atajos'],
+        columnasCards: [3, 2],
+        ordenCards3: ['estado', 'registrar', 'estadisticas', 'historico', 'atajos'],
+        columnasCards3: [3, 2],
+        tarjetasVisibles: { registrar: true, estadisticas: true, historico: true, atajos: true }
     });
 });
 
@@ -319,24 +323,32 @@ test('ImportarExportar: la apariencia (estilo del calendario, fondo, formato cor
     assert.ok(STORAGE_KEYS.FONDO_CARD in exportado, 'el fondo de la tarjeta falta en el respaldo');
 
     const base = { diasHabiles: [1, 2, 3, 4, 5], horasDiarias: 8 };
-    const cambios = { estiloCalendario: 'punto', fondoCard: 'ninguno', formatoCortoStats: true, hoverPopupCalendario: true, ruedaCalendario: false, persistirTarjetas: false };
+    const cambios = { estiloCalendario: 'minimo', estiloCalendarioVarianteMinimo: 'punto', fondoCard: 'ninguno', enfasis: 'rosa', formatoCortoStats: true, hoverPopupCalendario: true, ruedaCalendario: false, persistirTarjetas: false };
     assert.equal(ImportarExportar.validarCamposConfigImport({ ...base, ...cambios }), true);
     assert.equal(ImportarExportar.validarCamposConfigImport({ ...base, estiloCalendario: 'inexistente' }), false);
+    assert.equal(ImportarExportar.validarCamposConfigImport({ ...base, estiloCalendarioVarianteMinimo: 'aro-tinte' }), false, 'una variante de otra familia');
+    assert.equal(ImportarExportar.validarCamposConfigImport({ ...base, estiloCalendarioVarianteAro: { aro: 'legacy' } }), false);
     // la posición del encabezado: en PC valen los cuatro lados; en móvil solo arriba y abajo
     assert.equal(ImportarExportar.validarCamposConfigImport({ ...base, posicionHeader: 'left', posicionHeaderMovil: 'bottom' }), true);
     assert.equal(ImportarExportar.validarCamposConfigImport({ ...base, posicionHeaderMovil: 'left' }), false);
     assert.equal(ImportarExportar.validarCamposConfigImport({ ...base, posicionHeader: 'centro' }), false);
     assert.equal(ImportarExportar.validarCamposConfigImport({ ...base, fondoCard: 'inexistente' }), false);
+    // el énfasis es del perfil y viaja en su respaldo
+    assert.equal(ImportarExportar.validarCamposConfigImport({ ...base, enfasis: 'turquesa' }), true);
+    assert.equal(ImportarExportar.validarCamposConfigImport({ ...base, enfasis: 'rojo' }), false);
     assert.equal(ImportarExportar.validarCamposConfigImport({ ...base, formatoCortoStats: 'si' }), false);
 
     const etiquetas = ImportarExportar.calcularCambiosConfigImport({ ...base, ...cambios });
-    ['estilo del calendario', 'fondo de la tarjeta de estado', 'formato de tiempo corto', 'popup del calendario (PC)', 'rueda del calendario (PC)', 'recordar estado de tarjetas']
+    ['estilo del calendario', 'fondo de la tarjeta de estado', 'énfasis de color', 'formato de tiempo corto', 'popup del calendario (PC)', 'rueda del calendario (PC)', 'recordar estado de tarjetas']
         .forEach(e => assert.ok(etiquetas.includes(e), `no se informa el cambio de ${e}`));
 
     ImportarExportar.aplicarConfigImportada({ ...base, ...cambios });
-    assert.equal(EstiloCalendario.actual(), 'punto');
-    assert.equal(Almacenamiento.getItem(STORAGE_KEYS.ESTILO_CALENDARIO, null), 'punto');
+    assert.equal(EstiloCalendario.actual(), 'minimo');
+    assert.equal(EstiloCalendario.variante(), 'punto');
+    assert.equal(Almacenamiento.getItem(STORAGE_KEYS.ESTILO_CALENDARIO, null), 'minimo');
     assert.equal(Almacenamiento.getItem(STORAGE_KEYS.FONDO_CARD, null, true), 'ninguno');
+    assert.equal(Almacenamiento.getItem(STORAGE_KEYS.ENFASIS, null, true), 'rosa', 'el énfasis se guarda en el perfil');
+    assert.equal(Almacenamiento.getItem(STORAGE_KEYS.ENFASIS, null), null, 'y no en la clave del dispositivo');
     assert.equal(Almacenamiento.getBoolean(STORAGE_KEYS.FORMATO_CORTO_STATS, false), true);
     assert.equal(Almacenamiento.getBoolean(STORAGE_KEYS.HOVER_POPUP, false), true);
     assert.equal(Almacenamiento.getBoolean(STORAGE_KEYS.RUEDA_CALENDARIO, true), false);
@@ -344,13 +356,24 @@ test('ImportarExportar: la apariencia (estilo del calendario, fondo, formato cor
 
     // un respaldo sin esos campos (versiones anteriores) no los toca
     ImportarExportar.aplicarConfigImportada({ ...base });
-    assert.equal(EstiloCalendario.actual(), 'punto');
+    assert.equal(EstiloCalendario.actual(), 'minimo');
+
+    // un respaldo de antes trae uno de los estilos viejos: se convierte a estilo + variante
+    assert.equal(ImportarExportar.validarCamposConfigImport({ ...base, estiloCalendario: 'cuadrado-aro' }), true);
+    ImportarExportar.aplicarConfigImportada({ ...base, estiloCalendario: 'cuadrado-aro' });
+    assert.deepEqual([EstiloCalendario.actual(), EstiloCalendario.variante()], ['cuadrado', 'relleno-aro']);
+    ImportarExportar.aplicarConfigImportada({ ...base, estiloCalendario: 'aro-tinte' });
+    assert.deepEqual([EstiloCalendario.actual(), EstiloCalendario.variante()], ['redondeado', 'aro-tinte']);
+    // el Legacy de antes (un estilo propio) es ahora la primera variante de Redondeado
+    ImportarExportar.aplicarConfigImportada({ ...base, estiloCalendario: 'legacy' });
+    assert.deepEqual([EstiloCalendario.actual(), EstiloCalendario.variante()], ['redondeado', 'legacy']);
     assert.equal(Almacenamiento.getItem(STORAGE_KEYS.FONDO_CARD, null, true), 'ninguno');
 
     // se deja como estaba para no alterar los demás tests
-    ImportarExportar.aplicarConfigImportada({ ...base, estiloCalendario: 'legacy', fondoCard: 'golden-gate', formatoCortoStats: false, hoverPopupCalendario: false, ruedaCalendario: true, persistirTarjetas: true });
+    ImportarExportar.aplicarConfigImportada({ ...base, estiloCalendario: 'redondeado', estiloCalendarioVarianteAro: 'legacy', estiloCalendarioVarianteMinimo: 'subrayado', fondoCard: 'golden-gate', formatoCortoStats: false, hoverPopupCalendario: false, ruedaCalendario: true, persistirTarjetas: true });
     CLAVES_AJUSTES_INSTALACION.forEach(k => Almacenamiento.removeItem(k));
     Almacenamiento.removeItem(STORAGE_KEYS.FONDO_CARD, true);
+    Almacenamiento.removeItem(STORAGE_KEYS.ENFASIS, true);
 });
 
 test('ImportarExportar: el diseño de la interfaz (orden y tarjetas visibles) se exporta, valida, compara y restaura', async () => {
@@ -360,7 +383,7 @@ test('ImportarExportar: el diseño de la interfaz (orden y tarjetas visibles) se
     const limpiar = () => {
         Almacenamiento.removeItem(STORAGE_KEYS.ORDEN_CARDS, true);
         Almacenamiento.removeItem(STORAGE_KEYS.ORDEN_CARDS_MOVIL, true);
-        ['registrar', 'estadisticas', 'historico'].forEach(c => Almacenamiento.removeItem(STORAGE_KEYS.CARD_VISIBLE(c), true));
+        ['registrar', 'estadisticas', 'historico', 'atajos'].forEach(c => Almacenamiento.removeItem(STORAGE_KEYS.CARD_VISIBLE(c), true));
     };
     limpiar();
     try {
@@ -392,28 +415,28 @@ test('ImportarExportar: el diseño de la interfaz (orden y tarjetas visibles) se
         ImportarExportar.aplicarConfigImportada(diseno);
         assert.deepEqual(eventos, { tarjetas: 1 });
         // el orden queda completo (las tarjetas que faltaban entran en su lugar por defecto, las desconocidas se descartan)
-        assert.deepEqual(Almacenamiento.getObject(STORAGE_KEYS.ORDEN_CARDS, null, true), ['estado', 'historico', 'estadisticas', 'registrar']);
+        assert.deepEqual(Almacenamiento.getObject(STORAGE_KEYS.ORDEN_CARDS, null, true), ['estado', 'historico', 'estadisticas', 'registrar', 'atajos']);
         assert.equal(Almacenamiento.getBoolean(STORAGE_KEYS.CARD_VISIBLE('estadisticas'), true, true), false);
         assert.equal(Almacenamiento.getBoolean(STORAGE_KEYS.CARD_VISIBLE('registrar'), true, true), true);
 
         // Aplicado, ya no hay diferencias, y exportar devuelve lo mismo que se aplicó
         assert.deepEqual(ImportarExportar.calcularCambiosConfigImport(diseno), []);
         const exportado = ImportarExportar.obtenerConfigExportable();
-        assert.deepEqual(exportado.ordenCards, ['estado', 'historico', 'estadisticas', 'registrar']);
+        assert.deepEqual(exportado.ordenCards, ['estado', 'historico', 'estadisticas', 'registrar', 'atajos']);
         // Sin orden propio para móvil, usa el de escritorio; con uno propio, cada modo conserva el suyo
-        assert.deepEqual(exportado.ordenCardsMovil, ['estado', 'historico', 'estadisticas', 'registrar']);
+        assert.deepEqual(exportado.ordenCardsMovil, ['estado', 'historico', 'estadisticas', 'registrar', 'atajos']);
         ImportarExportar.aplicarConfigImportada({ ordenCardsMovil: ['estadisticas', 'registrar'] });
-        assert.deepEqual(Almacenamiento.getObject(STORAGE_KEYS.ORDEN_CARDS_MOVIL, null, true), ['estado', 'estadisticas', 'registrar', 'historico']);
-        assert.deepEqual(ImportarExportar.obtenerConfigExportable().ordenCards, ['estado', 'historico', 'estadisticas', 'registrar']);
+        assert.deepEqual(Almacenamiento.getObject(STORAGE_KEYS.ORDEN_CARDS_MOVIL, null, true), ['estado', 'estadisticas', 'registrar', 'historico', 'atajos']);
+        assert.deepEqual(ImportarExportar.obtenerConfigExportable().ordenCards, ['estado', 'historico', 'estadisticas', 'registrar', 'atajos']);
         Almacenamiento.removeItem(STORAGE_KEYS.ORDEN_CARDS_MOVIL, true);
         // 3 columnas: sin orden propio usa el de 2; con uno propio, los de 1 y 2 columnas no cambian
-        assert.deepEqual(ImportarExportar.obtenerConfigExportable().ordenCards3, ['estado', 'historico', 'estadisticas', 'registrar']);
+        assert.deepEqual(ImportarExportar.obtenerConfigExportable().ordenCards3, ['estado', 'historico', 'estadisticas', 'registrar', 'atajos']);
         ImportarExportar.aplicarConfigImportada({ ordenCards3: ['registrar', 'estado'] });
-        assert.deepEqual(Almacenamiento.getObject(STORAGE_KEYS.ORDEN_CARDS_3, null, true), ['registrar', 'estado', 'estadisticas', 'historico']);
-        assert.deepEqual(ImportarExportar.obtenerConfigExportable().ordenCards, ['estado', 'historico', 'estadisticas', 'registrar']);
+        assert.deepEqual(Almacenamiento.getObject(STORAGE_KEYS.ORDEN_CARDS_3, null, true), ['registrar', 'estado', 'estadisticas', 'historico', 'atajos']);
+        assert.deepEqual(ImportarExportar.obtenerConfigExportable().ordenCards, ['estado', 'historico', 'estadisticas', 'registrar', 'atajos']);
         Almacenamiento.removeItem(STORAGE_KEYS.ORDEN_CARDS_3, true);
         Almacenamiento.removeItem(STORAGE_KEYS.COLUMNAS_CARDS_3, true);
-        assert.deepEqual(exportado.tarjetasVisibles, { registrar: true, estadisticas: false, historico: true });
+        assert.deepEqual(exportado.tarjetasVisibles, { registrar: true, estadisticas: false, historico: true, atajos: true });
 
         // Una clave que esta versión no conoce se rechaza como sospechosa
         assert.notEqual(ImportarExportar.errorEstructuraRespaldo({ registros: [], claveRara: 1 }), null);
@@ -471,7 +494,7 @@ test('Almacenamiento: prefijo horarios_ (APP_STORAGE_PREFIX) y migración autom�
     assert.equal(rawStore.get(`${APP_STORAGE_PREFIX}history_perfil_custom1`), '{"history":[],"currentIndex":-1}');
     assert.equal(Almacenamiento.getBoolean(STORAGE_KEYS.MES_EXPANDIDO('2026-10')), true);
     assert.equal(Almacenamiento.getBoolean(STORAGE_KEYS.ANIO_EXPANDIDO('2026')), false);
-    assert.equal(Almacenamiento.getNumber(STORAGE_KEYS.GIST_LIMITE('subir')), 15);
+    assert.equal(Almacenamiento.getNumber(STORAGE_KEYS.SYNC_LIMITE('subir')), 15);
 
     // 4. Verificar que las claves de otras apps del mismo origen quedaron intactas
     assert.equal(rawStore.get('gestion_servicios_config'), '{"activo":true}');
@@ -550,11 +573,11 @@ test('TarjetaFichajeVista: derivarVistaHoy y derivarVistaSemana marcan estado ce
     // cada hito lleva su descripción para lectores de pantalla (con el nombre abreviado del día, no la inicial)
     assert.deepEqual(vistaFranjas.hitosSemana.map(h => h.descripcion), ['lun cumplido', 'mar con faltante', 'mié día especial', 'jue–vie sin registro']);
     assert.equal(vistaFranjas.colorInicioSemana, 'green');
-    // al pasar el cursor por el tramo (solo escritorio): con horas, el total y "Lunes · entrada – salida"; sin horas (o fusionado), solo el estado
+    // al pasar el cursor por el tramo (solo escritorio): con horas, el total y "Lunes · entrada – salida"; sin horas (o fusionado), el tipo de día y su estado
     const [hoverLun, hoverMar, , hoverFusion] = vistaFranjas.hitosSemana.map(h => h.hover);
     assert.deepEqual(hoverLun, { stats: '7 horas', mensaje: 'Lunes · 08:00 – 15:00' });
-    assert.deepEqual(hoverMar, { stats: null, mensaje: 'Martes: con faltante' });
-    assert.deepEqual(hoverFusion, { stats: null, mensaje: 'jue–vie: sin registro' });
+    assert.deepEqual(hoverMar, { stats: '3 horas 30 minutos', mensaje: 'Martes: con faltante' });
+    assert.deepEqual(hoverFusion, { stats: 'Sin registro', mensaje: 'jue–vie: sin registro' });
     assert.equal(typeof vistaFranjas.siglasCortas, 'boolean', 'la vista informa si el formato de tiempo corto pide las iniciales');
     // si la primera franja está vacía, el remate del comienzo es neutro aunque más adelante haya rellenos
     const vistaPrimeraVacia = TarjetaFichajeVista.derivarVistaSemana({
@@ -584,6 +607,14 @@ test('TarjetaFichajeVista: derivarVistaHoy y derivarVistaSemana marcan estado ce
     });
     assert.deepEqual(vistaHoy.hitosSemana.map(h => [h.sigla, !!h.hoy]), [['lun–mar', false], ['mié', true]]);
     assert.equal(vistaHoy.hitosSemana[1].descripcion, 'mié (hoy) día especial');
+    // el número grande nombra el tipo del día especial; si los fusionados son de tipos distintos, no nombra a ninguno
+    const hoverEspeciales = (etiquetaMartes) => TarjetaFichajeVista.derivarVistaSemana({
+        ...base,
+        diasSemana: [dia('2026-10-26', 'especial', { objetivo: 0, especial: 'purple', emoji: '🎉', etiqueta: 'Feriado' }),
+            dia('2026-10-27', 'especial', { objetivo: 0, especial: 'purple', emoji: '🎉', etiqueta: etiquetaMartes })]
+    }).hitosSemana.map(h => h.hover.stats);
+    assert.deepEqual(hoverEspeciales('Feriado'), ['🎉 Feriado']);
+    assert.deepEqual(hoverEspeciales('Asueto'), ['Días especiales']);
     const vistaHoySinRegistro = TarjetaFichajeVista.derivarVistaSemana({
         ...base,
         hoy: '2026-10-28',
@@ -732,7 +763,7 @@ test('TarjetaFichajeVista: con 0 minutos se muestra "Comenzando" o "Sin horas to
 });
 
 test('GeometriaEtiquetas: conector, reparto de lados y cuándo la entrada pasa arriba (sin DOM)', async () => {
-    const { geometriaConector, repartirLados, entradaDebeSubir, ANCHO_CONECTOR, SEPARACION_ETIQUETA } = await import('../src/core/geometria-etiquetas.js');
+    const { geometriaConector, ubicarEtiquetasSemana, entradaDebeSubir, ANCHO_CONECTOR, SEPARACION_ETIQUETA } = await import('../src/core/geometria-etiquetas.js');
 
     // con lugar a la izquierda la etiqueta va a la izquierda del conector; sin lugar se espeja a la derecha
     const normal = geometriaConector(200, 30);
@@ -746,19 +777,25 @@ test('GeometriaEtiquetas: conector, reparto de lados y cuándo la entrada pasa a
     // el margen ensancha el tramo ocupado por la etiqueta
     assert.equal(geometriaConector(200, 30, 8).desde, normal.left - 4);
 
-    // reparto de lados: la segunda prueba el lado contrario, la tercera ya no entra y queda como solo punto
-    const it = (orden, desde, hasta, preferido, prioridad) => ({ orden, desde, hasta, preferido, prioridad });
-    const a = it(0, 100, 150, 'abajo', 2);
-    const b = it(1, 120, 170, 'abajo', 2);
-    const c = it(2, 130, 180, 'abajo', 2);
-    const lados = repartirLados([a, b, c]);
-    assert.deepEqual([lados.get(a), lados.get(b), lados.get(c)], ['abajo', 'arriba', null]);
-    // con la misma superposición, la de mayor prioridad se queda con su lado
-    const baja = it(0, 100, 150, 'abajo', 0);
-    const alta = it(1, 110, 160, 'abajo', 2);
-    const prioridad = repartirLados([baja, alta]);
-    assert.equal(prioridad.get(alta), 'abajo');
-    assert.equal(prioridad.get(baja), 'arriba');
+    // vista semanal: el caso de la captura (lun, mar, mié y jue pendiente pegado a mié en una pista de ~330 px) muestra las cuatro etiquetas
+    const dia = (x, preferido, prioridad = 2) => ({ x, w: 56, preferido, prioridad });
+    const semana = [dia(77, 'abajo'), dia(147, 'arriba'), dia(216, 'abajo'), dia(225, 'arriba', 3)];
+    const ub = ubicarEtiquetasSemana(semana, 330, 6);
+    assert.ok(semana.every(d => ub.get(d).lado !== null));
+    ['abajo', 'arriba'].forEach(lado => {
+        const tramos = semana.filter(d => ub.get(d).lado === lado).map(d => [ub.get(d).left, ub.get(d).left + d.w]).sort((a, b) => a[0] - b[0]);
+        tramos.slice(1).forEach((t, k) => assert.ok(t[0] >= tramos[k][1], `${lado}: etiquetas encimadas`));
+    });
+    // con lugar de sobra cada una respeta su lado preferido y va a la izquierda de su marca
+    const holgada = [dia(100, 'abajo'), dia(250, 'arriba')];
+    const ubH = ubicarEtiquetasSemana(holgada, 400, 6);
+    assert.deepEqual(holgada.map(d => [ubH.get(d).lado, ubH.get(d).espejado]), [['abajo', false], ['arriba', false]]);
+    // sin lugar a la derecha no se espeja; si no entra en ningún lado queda solo el punto, y se conserva la de mayor prioridad
+    const apretadas = [dia(200, 'abajo', 0), dia(202, 'abajo', 0), dia(204, 'abajo', 3)];
+    const ubA = ubicarEtiquetasSemana(apretadas, 210, 6);
+    assert.notEqual(ubA.get(apretadas[2]).lado, null);
+    assert.equal(apretadas.filter(d => ubA.get(d).lado === null).length, 1);
+    assert.ok(apretadas.every(d => !ubA.get(d).espejado));
 
     // la entrada sube si la salida la pisa, salvo que arriba esté el buffer en el mismo tramo; sin ancho medido no se decide
     const base = { ancho: 300, entradaLeft: 0, entradaAncho: 40 };
@@ -872,26 +909,83 @@ test('PosicionHeader: en PC valen las cuatro posiciones y en móvil solo arriba 
     assert.equal(etiquetaPosicion('inventada'), 'Arriba');
 });
 
-test('EstiloCalendario: el ciclo recorre todos los estilos, vuelve al original y tolera ids desconocidos', async () => {
-    const { ESTILOS_CALENDARIO, siguienteEstilo, etiquetaEstilo } = await import('../src/core/estilo-calendario.js');
+test('EstiloCalendario: el ciclo recorre los estilos (Redondeado, Cuadrado, Cápsula, Mínimo), vuelve al primero y tolera ids desconocidos', async () => {
+    const { ESTILOS_CALENDARIO, VARIANTES_CALENDARIO, siguienteEstilo, etiquetaEstilo } = await import('../src/core/estilo-calendario.js');
     const ids = ESTILOS_CALENDARIO.map(e => e.id);
-    assert.equal(ids[0], 'legacy', 'el estilo original es el primero y el valor por defecto');
-    assert.equal(new Set(ids).size, ids.length, 'sin ids repetidos');
-    assert.deepEqual(ids, ['legacy', 'relleno-aro', 'cuadrado-aro', 'aro-tinte', 'aro-grueso', 'contorno-brillo', 'subrayado', 'punto']);
+    assert.deepEqual(ids, ['redondeado', 'cuadrado', 'capsula', 'minimo']);
 
-    // dando la vuelta completa se vuelve al punto de partida y se pasa por todos
     const visitados = [];
-    let id = 'legacy';
+    let id = 'redondeado';
     for (let i = 0; i < ids.length; i++) { visitados.push(id); id = siguienteEstilo(id); }
     assert.deepEqual(visitados, ids);
-    assert.equal(id, 'legacy');
+    assert.equal(id, 'redondeado');
 
-    // un valor guardado que ya no existe se trata como el original
-    assert.equal(siguienteEstilo('inventado'), 'relleno-aro');
-    assert.equal(etiquetaEstilo('inventado'), 'Legacy');
-    // el estilo que se quitó ('solo-contorno') guardado por una versión anterior vuelve al original
-    assert.equal(etiquetaEstilo('solo-contorno'), 'Legacy');
-    assert.equal(etiquetaEstilo('aro-grueso'), 'Aro grueso');
+    // un valor que no es un estilo se trata como el de por defecto (Redondeado)
+    assert.equal(siguienteEstilo('inventado'), 'cuadrado');
+    assert.equal(etiquetaEstilo('inventado'), 'Redondeado');
+
+    // Redondeado, Cuadrado y Cápsula comparten las variantes de aro (la primera, Relleno, es el original y la de por defecto); Mínimo tiene las suyas
+    assert.deepEqual(ESTILOS_CALENDARIO.filter(e => e.familia === 'aro').map(e => e.id), ['redondeado', 'cuadrado', 'capsula']);
+    assert.equal(VARIANTES_CALENDARIO.aro[0].label, 'Relleno');
+    assert.deepEqual(VARIANTES_CALENDARIO.aro.map(v => v.id), ['legacy', 'relleno-aro', 'aro-tinte', 'aro-grueso', 'contorno-brillo']);
+    assert.deepEqual(VARIANTES_CALENDARIO.minimo.map(v => v.id), ['subrayado', 'punto']);
+    assert.ok(ESTILOS_CALENDARIO.every(e => e.familia), 'todos los estilos tienen variantes');
+});
+
+test('EstiloCalendario: cada familia recuerda su variante, las variantes ciclan y lo guardado por versiones anteriores se convierte', async () => {
+    const { EstiloCalendario } = await import('../src/core/estilo-calendario.js');
+    const { Almacenamiento } = await import('../src/core/almacenamiento.js');
+    const { STORAGE_KEYS } = await import('../src/core/constantes.js');
+    const limpiar = () => {
+        [STORAGE_KEYS.ESTILO_CALENDARIO, STORAGE_KEYS.ESTILO_CALENDARIO_VARIANTE_ARO, STORAGE_KEYS.ESTILO_CALENDARIO_VARIANTE_MINIMO,
+            STORAGE_KEYS.CALENDARIO_ATRIBUTOS, 'estiloCalendarioVariantes'].forEach(k => Almacenamiento.removeItem(k));
+        EstiloCalendario.releer();
+    };
+    limpiar();
+    try {
+        // por defecto: Redondeado + Relleno (id legacy)
+        assert.deepEqual([EstiloCalendario.actual(), EstiloCalendario.familia(), EstiloCalendario.variante()], ['redondeado', 'aro', 'legacy']);
+        EstiloCalendario.siguienteVariante();
+        EstiloCalendario.siguienteVariante();
+        EstiloCalendario.siguienteVariante();
+        assert.equal(EstiloCalendario.etiquetaVariante(), 'Aro grueso');
+        EstiloCalendario.setEstilo('capsula');
+        assert.equal(EstiloCalendario.variante(), 'aro-grueso', 'Cápsula usa la misma variante que Redondeado');
+        EstiloCalendario.setEstilo('minimo');
+        assert.deepEqual([EstiloCalendario.familia(), EstiloCalendario.variante()], ['minimo', 'subrayado']);
+        EstiloCalendario.siguienteVariante();
+        EstiloCalendario.siguienteVariante();
+        assert.equal(EstiloCalendario.variante(), 'subrayado', 'el ciclo de variantes vuelve a la primera');
+        EstiloCalendario.setEstilo('redondeado');
+        assert.equal(EstiloCalendario.variante(), 'aro-grueso', 'al volver, sigue la variante que tenía');
+        // los atributos ya resueltos quedan guardados para el primer pintado (tema-inicial.js)
+        assert.equal(Almacenamiento.getItem(STORAGE_KEYS.CALENDARIO_ATRIBUTOS, null), 'redondeado aro aro-grueso');
+
+        // estilos de antes (un solo valor): pasan a estilo + variante, sin tocar la variante de la otra familia
+        EstiloCalendario.setEstilo('legacy');
+        assert.deepEqual([EstiloCalendario.actual(), EstiloCalendario.variante()], ['redondeado', 'legacy']);
+        EstiloCalendario.setEstilo('punto');
+        assert.deepEqual([EstiloCalendario.actual(), EstiloCalendario.variante()], ['minimo', 'punto']);
+        assert.equal(EstiloCalendario.variantes().aro, 'legacy');
+        assert.equal(Almacenamiento.getItem(STORAGE_KEYS.ESTILO_CALENDARIO, null), 'minimo');
+
+        // una variante guardada que ya no existe vuelve a la primera de su familia
+        Almacenamiento.setItem(STORAGE_KEYS.ESTILO_CALENDARIO_VARIANTE_MINIMO, 'texto');
+        EstiloCalendario.releer();
+        assert.deepEqual(EstiloCalendario.variantes(), { aro: 'legacy', minimo: 'subrayado' });
+
+        // lo guardado al iniciar por versiones anteriores (un estilo viejo, o las variantes juntas de una versión de prueba) se convierte
+        limpiar();
+        Almacenamiento.setItem(STORAGE_KEYS.ESTILO_CALENDARIO, 'cuadrado-aro');
+        Almacenamiento.setItem('estiloCalendarioVariantes', { minimo: 'punto' });
+        EstiloCalendario.releer();
+        EstiloCalendario.init();
+        assert.deepEqual(EstiloCalendario.variantes(), { aro: 'relleno-aro', minimo: 'punto' });
+        assert.equal(EstiloCalendario.actual(), 'cuadrado');
+        assert.equal(Almacenamiento.getItem('estiloCalendarioVariantes', null), null, 'la clave de las variantes juntas se borra');
+    } finally {
+        limpiar();
+    }
 });
 
 test('TiempoUtils.msHastaProximoMinuto: lo que falta para el próximo cambio de minuto', () => {
@@ -931,6 +1025,10 @@ test('Objetivos.creditoPara: lo que falta para el objetivo, sin perder minutos p
 });
 
 test('Helpers de presentación: contar, claveMes, tieneTiempoFuera y tieneCredito', () => {
+    assert.equal(TiempoUtils.esDelMes('2026-10-28', 2026, 10), true);
+    assert.equal(TiempoUtils.esDelMes('2026-01-05', 2026, 1), true);
+    assert.equal(TiempoUtils.esDelMes('2026-10-28', 2026, 1), false, 'octubre no es enero (no se compara por prefijo de texto)');
+    assert.equal(TiempoUtils.esDelMes('2025-10-28', 2026, 10), false);
     assert.equal(TiempoUtils.contar(1, 'día'), '1 día');
     assert.equal(TiempoUtils.contar(0, 'registro'), '0 registros');
     assert.equal(TiempoUtils.contar(3, 'registro'), '3 registros');
@@ -1059,9 +1157,10 @@ test('EstiloTarjeta: ciclo, valor deducido del hint integrado y respaldos viejos
 
     // variantes del estilo anillo: aro a la izquierda o a la derecha, fila de abajo o arriba
     const { DISPOSICIONES_ANILLO, siguienteAnillo, etiquetaAnillo } = await import('../src/core/estilo-tarjeta.js');
-    assert.deepEqual(DISPOSICIONES_ANILLO.map(d => d.id), ['izquierda', 'derecha', 'arriba-izquierda', 'arriba-derecha']);
+    assert.deepEqual(DISPOSICIONES_ANILLO.map(d => d.id), ['izquierda', 'derecha', 'arriba-izquierda', 'arriba-derecha', 'intercambiado-izquierda', 'intercambiado-derecha']);
     assert.equal(siguienteAnillo('izquierda'), 'derecha');
-    assert.equal(siguienteAnillo('arriba-derecha'), 'izquierda');
+    assert.equal(siguienteAnillo('arriba-derecha'), 'intercambiado-izquierda');
+    assert.equal(siguienteAnillo('intercambiado-derecha'), 'izquierda');
     assert.equal(siguienteAnillo('x'), 'izquierda');
     assert.equal(etiquetaAnillo('x'), 'Anillo a la izquierda');
     Almacenamiento.removeItem(STORAGE_KEYS.ANILLO_DISPOSICION);
@@ -1074,6 +1173,7 @@ test('EstiloTarjeta: ciclo, valor deducido del hint integrado y respaldos viejos
     ImportarExportar.aplicarConfigImportada({ diasHabiles: [1, 2, 3, 4, 5], horasDiarias: 8, anilloDisposicion: 'arriba-izquierda' });
     assert.equal(EstiloTarjeta.anillo(), 'arriba-izquierda');
     assert.equal(ImportarExportar.validarCamposConfigImport({ anilloDisposicion: 'arriba-derecha' }), true);
+    assert.equal(ImportarExportar.validarCamposConfigImport({ anilloDisposicion: 'intercambiado-derecha' }), true);
     assert.equal(ImportarExportar.validarCamposConfigImport({ anilloDisposicion: 'abajo' }), false);
 
     // se deja como estaba para no alterar los demás tests
@@ -1118,7 +1218,7 @@ test('TarjetaFichajeVista: el resumen del día alimenta los diseños propios (re
 
     const sin = TarjetaFichajeVista.derivarVistaHoy({ ...base, regHoy: null, tiempoHoy: 0 }).resumen;
     assert.equal(sin.tipo, 'espera');
-    assert.equal(sin.mensaje, 'Esperando registro…');
+    assert.equal(sin.mensaje, 'Pendiente…');
     assert.equal(sin.banco.texto, '+30 min');
     assert.equal(sin.banco.positivo, true);
 
@@ -1227,5 +1327,73 @@ test('SeguridadYUtils.notasHastaPalabra: respeta la lista blanca y el largo máx
     assert.equal(S.notasHastaPalabra(undefined), null);
     for (const t of ['Feriado con un nombre bastante largo para el campo', 'Paso a la Inmortalidad del Gral. San Martín']) {
         assert.ok((S.notasHastaPalabra(t) ?? '').length <= MAX);
+    }
+});
+
+test('GestorTemas: el énfasis es de cada perfil y el de antes (uno por dispositivo) pasa a todos los perfiles una sola vez', async () => {
+    const { GestorTemas } = await import('../src/ui/gestor-temas.js');
+    const { Almacenamiento } = await import('../src/core/almacenamiento.js');
+    const { STORAGE_KEYS } = await import('../src/core/constantes.js');
+
+    Almacenamiento.setItem(STORAGE_KEYS.ENFASIS, 'violeta');   // la clave vieja, sin perfil
+    GestorTemas.migrarEnfasisLegado(['default', 'perfil_a']);
+    assert.equal(Almacenamiento.getItem(STORAGE_KEYS.ENFASIS, null), null, 'la clave vieja se borra');
+    assert.equal(Almacenamiento.getItem(`${STORAGE_KEYS.ENFASIS}_perfil_a`, null), 'violeta');
+    assert.equal(GestorTemas.enfasisGuardado(), 'violeta', 'el perfil activo (default) lo conserva');
+
+    GestorTemas.guardarEnfasis('rosa');
+    assert.equal(Almacenamiento.getItem(`${STORAGE_KEYS.ENFASIS}_default`, null), 'rosa');
+    assert.equal(Almacenamiento.getItem(`${STORAGE_KEYS.ENFASIS}_perfil_a`, null), 'violeta', 'el de otro perfil no cambia');
+
+    GestorTemas.migrarEnfasisLegado(['default', 'perfil_a']);   // sin clave vieja no toca nada
+    assert.equal(GestorTemas.enfasisGuardado(), 'rosa');
+
+    Almacenamiento.removeItem(`${STORAGE_KEYS.ENFASIS}_default`);
+    Almacenamiento.removeItem(`${STORAGE_KEYS.ENFASIS}_perfil_a`);
+});
+
+test('TiempoUtils: formatoDiferencia, claves de mes y fechas ISO armadas', () => {
+    assert.equal(TiempoUtils.formatoDiferencia(8, 8), '');
+    assert.equal(TiempoUtils.formatoDiferencia(9.5, 8), '+1h 30m');
+    assert.equal(TiempoUtils.formatoDiferencia(9, 8), '+1h');
+    assert.equal(TiempoUtils.formatoDiferencia(7.75, 8), '-15m');
+    assert.deepEqual(TiempoUtils.partesClaveMes('2026-03'), { anio: 2026, mes: 3 });
+    assert.equal(TiempoUtils.esDeClaveMes('2026-03-31', '2026-03'), true);
+    assert.equal(TiempoUtils.esDeClaveMes('2026-04-01', '2026-03'), false);
+    assert.equal(TiempoUtils.fechaISO(2026, 0, 5), '2026-01-05');
+    assert.equal(TiempoUtils.claveMesDe(2026, 11), '2026-12');
+});
+
+test('atajos en el respaldo: se exportan, se comparan, se aplican al perfil con Reemplazar y una forma inválida rechaza el archivo', async () => {
+    const { ImportarExportar } = await import('../src/services/importar-exportar.js');
+    const { Almacenamiento } = await import('../src/core/almacenamiento.js');
+    const { EventosApp } = await import('../src/core/eventos.js');
+    const { STORAGE_KEYS } = await import('../src/core/constantes.js');
+    const { ATAJOS_POR_DEFECTO } = await import('../src/services/atajos.js');
+    Almacenamiento.removeItem(STORAGE_KEYS.ATAJOS, true);
+    let avisos = 0;
+    const off = EventosApp.on('config:atajos', () => { avisos++; });
+    try {
+        // sin lista guardada se exportan los de por defecto, y un respaldo que trae los mismos no cuenta como cambio
+        assert.deepEqual(ImportarExportar.obtenerConfigExportable().atajosRapidos, [...ATAJOS_POR_DEFECTO]);
+        assert.deepEqual(ImportarExportar.calcularCambiosConfigImport({ atajosRapidos: [...ATAJOS_POR_DEFECTO] }), []);
+
+        const respaldo = { atajosRapidos: ['subir', 'bajar', 'subir', 'ayuda'] };
+        assert.equal(ImportarExportar.validarCamposConfigImport(respaldo), true);
+        assert.deepEqual(ImportarExportar.calcularCambiosConfigImport(respaldo), ['atajos']);
+        ImportarExportar.aplicarConfigImportada(respaldo);
+        assert.deepEqual(Almacenamiento.getObject(STORAGE_KEYS.ATAJOS, null, true), ['subir', 'bajar', 'ayuda']);   // sin repetidos, en el perfil
+        assert.equal(avisos, 1, 'la tarjeta se redibuja');
+        assert.deepEqual(ImportarExportar.calcularCambiosConfigImport(respaldo), []);
+        assert.deepEqual(ImportarExportar.obtenerConfigExportable().atajosRapidos, ['subir', 'bajar', 'ayuda']);
+
+        // un respaldo sin atajos no los toca; uno con una forma inválida se rechaza entero
+        ImportarExportar.aplicarConfigImportada({});
+        assert.deepEqual(Almacenamiento.getObject(STORAGE_KEYS.ATAJOS, null, true), ['subir', 'bajar', 'ayuda']);
+        assert.equal(ImportarExportar.validarCamposConfigImport({ atajosRapidos: 'ayuda' }), false);
+        assert.equal(ImportarExportar.validarCamposConfigImport({ atajosRapidos: [7] }), false);
+    } finally {
+        off?.();
+        Almacenamiento.removeItem(STORAGE_KEYS.ATAJOS, true);
     }
 });

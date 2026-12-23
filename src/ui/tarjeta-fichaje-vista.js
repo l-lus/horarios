@@ -155,13 +155,35 @@ function _palabraEstadoDia(d) {
 // Los días futuros no entran, salvo hoy aunque todavía no tenga registro. Los días sin horas (especial, sin salida, sin registro) ocupan un tramo fijo y chico para poder marcarlos;
 // los seguidos del mismo tipo (sin registro o especiales del mismo color) se fusionan en un solo hito con rango (L–X). Hoy nunca se fusiona: lleva el badge.
 // Cada hito trae su sigla (lun, mar...) y su inicial (L, M, X...) para que el dibujo use la que entre mejor.
+// Qué dice el número grande al pasar el cursor por un día sin horas: su tipo (con el emoji, en un día especial)
+function _tipoDiaSinHoras(d) {
+    switch (d.estado) {
+        case ESTADO_DIA.ESPECIAL: return `${d.emoji ?? ''} ${d.etiqueta ?? 'Día especial'}`.trim();
+        case ESTADO_DIA.SIN_SALIDA: return 'Sin salida';
+        case ESTADO_DIA.FUTURO: return 'Pendiente';
+        case ESTADO_DIA.SIN_REGISTRO: return 'Sin registro';
+        default: return _horasTextoStats(d.total);
+    }
+}
+
 // Texto que se ve al pasar el cursor por el tramo de un día (solo escritorio): con horas, el total en el número grande y "Lunes · 13:55 – 21:01" en el mensaje;
-// sin horas (especial, sin registro...) solo el mensaje con su estado. `stats` null = el número no cambia.
+// sin horas (especial, sin registro...), el tipo de día en el número y el mensaje con su estado.
 function _textoHoverDia(d, esHoy, conRegistro) {
     const nombre = `${TiempoUtils.obtenerNombreDia(d.fecha)}${esHoy ? ' (hoy)' : ''}`;
-    if (!conRegistro || !d.entrada) return { stats: null, mensaje: `${nombre}: ${_palabraEstadoDia(d)}` };
+    if (!conRegistro || !d.entrada) return { stats: _tipoDiaSinHoras(d), mensaje: `${nombre}: ${_palabraEstadoDia(d)}` };
     const rango = d.salida ? `${d.entrada} – ${d.salida}` : `${d.entrada} – en curso`;
     return { stats: _horasTextoStats(d.total), mensaje: `${nombre} · ${rango}` };
+}
+
+// Segunda línea de la etiqueta de cada día en la barra semanal: el tiempo neto si tiene horas, si no el tipo de día (corto, para que entre)
+function _detalleDia(d) {
+    if (d.estado === ESTADO_DIA.ACTIVO || d.estado === ESTADO_DIA.CERRADO) return TiempoUtils.horasATexto(d.total, 'short');   // "3m", "1h 32m" (0m si todavía no hay horas)
+    switch (d.estado) {
+        case ESTADO_DIA.ESPECIAL: return d.etiqueta ?? 'especial';
+        case ESTADO_DIA.SIN_SALIDA: return 'sin salida';
+        case ESTADO_DIA.FUTURO: return 'pendiente';
+        default: return 'sin registro';
+    }
 }
 
 const _PESO_DIA_SIN_HORAS = 1;   // en horas
@@ -200,10 +222,12 @@ function _franjasSemana(todosLosDias, horasDiarias, objetivoSemana, hoy) {
             previo.hito.sigla = `${previo.primera}–${nombre(d)}`;
             previo.hito.inicial = `${previo.inicialPrimera}–${inicial(d)}`;
             previo.hito.descripcion = `${previo.hito.sigla} ${_palabraEstadoDia(d)}`;
-            previo.hito.hover = { stats: null, mensaje: `${previo.hito.sigla}: ${_palabraEstadoDia(d)}` };
+            // especiales del mismo color pueden ser de tipos distintos: en ese caso el número no nombra a ninguno
+            const stats = previo.hito.hover.stats === _tipoDiaSinHoras(d) ? previo.hito.hover.stats : 'Días especiales';
+            previo.hito.hover = { stats, mensaje: `${previo.hito.sigla}: ${_palabraEstadoDia(d)}` };
         } else {
             const hito = {
-                fecha: d.fecha, sigla: nombre(d), inicial: inicial(d), fraccion: fin, hoy: esHoy(d), futuro: !esHoy(d) && d.estado === ESTADO_DIA.FUTURO,   // futuro: su marca va hueca hasta que llegue el día
+                fecha: d.fecha, sigla: nombre(d), inicial: inicial(d), detalle: _detalleDia(d), fraccion: fin, hoy: esHoy(d), futuro: !esHoy(d) && d.estado === ESTADO_DIA.FUTURO,   // futuro: su marca va hueca hasta que llegue el día
                 descripcion: `${nombre(d)}${esHoy(d) ? ' (hoy)' : ''} ${_palabraEstadoDia(d)}`,
                 hover: _textoHoverDia(d, esHoy(d), conRegistro(d)),
                 prioridad: esHoy(d) ? 3 : conRegistro(d) ? 2 : d.estado === ESTADO_DIA.ESPECIAL || d.estado === ESTADO_DIA.SIN_SALIDA ? 1 : 0   // si no entran todas las siglas se conservan primero hoy y los días con horas
@@ -549,7 +573,7 @@ function _vistaSinRegistro(est) {
         titulo: _tituloDia(TiempoUtils.obtenerNombreDia(TiempoUtils.obtenerFechaHoy())),
         stats: esDiaHabil ? '🎒' : '🌞',
         mensaje: esDiaHabil
-            ? (horasDiarias === 0 ? '' : 'Esperando registro...')
+            ? (horasDiarias === 0 ? '' : 'Pendiente…')
             : (horasDiarias === 0 ? '' : 'Día libre'),
         mostrarMensaje: horasDiarias > 0,
         colorBarra: 'blue', anchoBarra: 0,
@@ -558,7 +582,7 @@ function _vistaSinRegistro(est) {
         hint: 'Tocá para ver la Semana',
         resumen: {
             tipo: 'espera', emoji: esDiaHabil ? '🎒' : '🌞',
-            mensaje: esDiaHabil ? (horasDiarias === 0 ? '' : 'Esperando registro…') : (horasDiarias === 0 ? '' : 'Día libre'),
+            mensaje: esDiaHabil ? (horasDiarias === 0 ? '' : 'Pendiente…') : (horasDiarias === 0 ? '' : 'Día libre'),
             libre: !esDiaHabil,   // día no laborable: no hay entrada ni salida que esperar
             banco: _resumenBanco(est),
         },

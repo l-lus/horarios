@@ -7,12 +7,12 @@ import { TiempoUtils } from '../core/tiempo-utils.js';
 import { Almacenamiento } from '../core/almacenamiento.js';
 import { TiposRegistro } from '../services/tipos-registro.js';
 import { GestionDatos } from '../services/gestion-datos.js';
-import { UIBase } from './base.js';
+import { PosicionHeader } from '../core/posicion-header.js';
+import { debounce } from './gestos.js';
 import { Calendario } from './calendario.js';
-import { RespaldoLocal } from './respaldo-local.js';
 import { Compensatorios } from '../services/compensatorios.js';
 import { EstadoApp } from '../services/estado-app.js';
-import { _scrollA } from './scroll.js';
+import { _revelarDesplegado } from './scroll.js';
 import { Animaciones } from './animaciones.js';
 import { icono, html, montar } from '../core/html.js';
 import { HistoricoItems } from './historico-items.js';
@@ -24,7 +24,24 @@ import { Filtros } from '../services/filtros.js';
 // ====================================================================
 //                     UI HISTORY MODULE
 // ====================================================================
-const { _actualizarOffsetsStickyMes } = UIBase;
+function _actualizarOffsetsStickyMes() {
+    const header = document.querySelector('.header');
+    const mesHeader = document.querySelector('.registro-mes-header');
+    const root = document.documentElement.style;
+    // --app-header-h es lo que el encabezado le saca a la parte de arriba (los meses del histórico se pegan debajo): 0 si va abajo o a un costado.
+    // --header-alto es su altura sea cual sea la posición (el margen que se le deja abajo cuando va abajo)
+    if (header) {
+        const alto = header.getBoundingClientRect().height;
+        root.setProperty('--app-header-h', (PosicionHeader.actual() === 'top' ? alto : 0) + 'px');
+        root.setProperty('--header-alto', alto + 'px');
+    }
+    // con la lista oculta mide 0: se conserva el valor anterior
+    const altoMes = mesHeader?.getBoundingClientRect().height;
+    if (altoMes) root.setProperty('--mes-header-h', altoMes + 'px');
+}
+const actualizarOffsetsStickyMesDebounced = debounce(_actualizarOffsetsStickyMes, 150);
+// Al mover el encabezado de lugar cambia lo que ocupa arriba: se vuelve a medir
+EventosApp.on('header:posicion', _actualizarOffsetsStickyMes);
 const { _crearFantasmaSiVisible, DUR_ANIM, _aArray, _estaColapsado } = Animaciones;
 
 const {
@@ -104,8 +121,10 @@ function _renderEmptyStateLista(lista) {
     if (EstadoApp.registros().length === 0) {
         const msg = Object.assign(document.createElement('p'), { textContent: 'No hay registros' });
         const btn = Object.assign(document.createElement('button'), { className: 'btn-backup empty-state__btn-restaurar' });
-        montar(btn, html`${icono('#icon-upload')} Restaurar desde archivo`);
-        btn.addEventListener('click', () => RespaldoLocal.mostrarImportar(true));
+        // Sin registros: se ofrece Respaldo y sincronización, desde donde se restaura de un archivo, de Gist o de Drive.
+        // Por evento: centro-respaldo.js ya depende (indirectamente) de este módulo
+        montar(btn, html`${icono('#icon-cloud')} Respaldo y sincronización`);
+        btn.addEventListener('click', () => EventosApp.emit('respaldo:abrir'));
         emptyDiv.appendChild(msg);
         emptyDiv.appendChild(btn);
     } else {
@@ -337,18 +356,12 @@ function _initListenerToggleAnio(lista) {
     });
 }
 
+const MARGEN_ENCABEZADO_PX = 80;   // lo que tapa el encabezado fijo de la app arriba
+
+// Al abrir un mes: si sus primeros registros quedan cortados (abajo de la pantalla, o debajo del encabezado fijo), el mes se lleva arriba
 function _scrollAlExpandir(contenedor, detalle) {
-    setTimeout(() => {
-        const margenHeader = 80;
-        const alturaVentana = window.innerHeight;
-        const registros = detalle.querySelectorAll('.registro-item');
-        if (!registros.length) return;
-        const r0 = registros[0].getBoundingClientRect();
-        const r1 = registros.length > 1 ? registros[1].getBoundingClientRect() : null;
-        const cortado0 = r0.top < margenHeader || r0.bottom > alturaVentana;
-        const cortado1 = r1 && (r1.top < margenHeader || r1.bottom > alturaVentana);
-        if (cortado0 || cortado1) _scrollA(contenedor, 'start');
-    }, 310);
+    const registros = Array.from(detalle.querySelectorAll('.registro-item')).slice(0, 2);
+    _revelarDesplegado(detalle, { ancla: contenedor, objetivo: registros, modo: 'arriba', margenSuperior: MARGEN_ENCABEZADO_PX });
 }
 
 function _initListenerToggleMes(lista) {
@@ -437,6 +450,8 @@ function bindEventos() {
 }
 
 export const Historico = {
+    _actualizarOffsetsStickyMes,
+    actualizarOffsetsStickyMesDebounced,
     bindEventos,
     actualizarListaRegistros,
     _initListenerAccionesLista,

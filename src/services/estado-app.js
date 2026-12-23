@@ -26,6 +26,7 @@ import { TiposRegistro } from './tipos-registro.js';
  * @property {() => any} bloquearGuardar devuelve handle opaco para notify.restaurarBotonGuardarEdicion
  * @property {() => any} bloquearEliminar
  * @property {(handle: any) => void} liberarEliminar
+ * @property {() => void} abrir abre el modal ya poblado (bloqueado para editar)
  */
 
 /**
@@ -33,6 +34,7 @@ import { TiposRegistro } from './tipos-registro.js';
  * @typedef {Object} Notificaciones
  * @property {(mensaje: string, tipo?: string, duracion?: number, detalle?: string|null, accion?: Function|null) => void} mostrarToast
  * @property {(texto: string, etiqueta?: string, icono?: string, opciones?: object) => Promise<boolean>} confirmarModal
+ * @property {(texto: string, etiqueta: string, icono: string, opciones: { casilla: { titulo: string, detalle?: string } }) => Promise<{ confirmado: boolean, marcada: boolean }>} confirmarConCasilla confirmar con una casilla opcional (desmarcada al abrir)
  * @property {FormularioRegistro} formularioRegistro
  * @property {FormularioEdicion} formularioEdicion
  * @property {() => boolean} hayUIBloqueante
@@ -53,7 +55,8 @@ import { TiposRegistro } from './tipos-registro.js';
  * @property {(...args: any[]) => void} cerrarFiltros
  * @property {(...args: any[]) => void} cerrarImportar
  * @property {(...args: any[]) => void} cerrarTodosModales
- * @property {(...args: any[]) => void} descargarJSON
+ * @property {(contenido: string, nombreArchivo: string, mime: string) => void} descargarArchivo
+ * @property {(motivo: string, opciones: { recordar: boolean, detalle: string }) => Promise<{ frase: string, recordar: boolean } | null>} pedirFrase pide la frase de cifrado de un archivo, con el interruptor «Recordar» (null si se cancela)
  * @property {(...args: any[]) => void} iniciarTimerAutoCierreBotones
  * @property {(...args: any[]) => void} limpiarError
  * @property {(...args: any[]) => void} mostrarError
@@ -62,9 +65,7 @@ import { TiposRegistro } from './tipos-registro.js';
  * @property {(id: string | null) => void} retenerRegistroAyer
  * @property {(...args: any[]) => void} resetearBoton
  * @property {(...args: any[]) => void} restaurarBotonGuardarEdicion
- * @property {(...args: any[]) => void} setBloqueoEdicion
  * @property {(...args: any[]) => void} setBloqueoEdicionGrupo
- * @property {(...args: any[]) => void} verificarBloqueoCredito
  */
 
 /** @type {Notificaciones} */
@@ -82,7 +83,9 @@ let notify = {
     cerrarImportar: () => { },
     cerrarTodosModales: () => { },
     confirmarModal: async () => false,
-    descargarJSON: () => { },
+    confirmarConCasilla: async () => ({ confirmado: false, marcada: false }),
+    descargarArchivo: () => { },
+    pedirFrase: async () => null,
     forzarVista: (vista, fn) => fn(),
     cambiarConFundido: (fn) => fn(),
     formularioRegistro: {
@@ -99,6 +102,7 @@ let notify = {
         bloquearGuardar: () => null,
         bloquearEliminar: () => null,
         liberarEliminar: () => { },
+        abrir: () => { },
     },
     hayUIBloqueante: () => false,
     leerObjetivoEdicion: () => NaN,
@@ -112,10 +116,8 @@ let notify = {
     retenerRegistroAyer: () => { },
     resetearBoton: () => { },
     restaurarBotonGuardarEdicion: () => { },
-    setBloqueoEdicion: () => { },
     setBloqueoEdicionGrupo: () => { },
     temaGuardado: () => 'claro',
-    verificarBloqueoCredito: () => { },
 };
 
 /** @param {Partial<Notificaciones>} handlers */

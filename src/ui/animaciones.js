@@ -35,6 +35,7 @@ function _fantasmaDe(el) {
     clon.classList.add('mutacion-saliente');
     // El destello de un botón recién fichado no se copia al fantasma: duplicaba el borde/halo
     clon.classList.remove(..._CLASES_FLASH);
+    _quitarCapaDestello(clon);
 
     Object.assign(clon.style, {
         position: 'fixed',
@@ -60,7 +61,40 @@ function _fantasmaDe(el) {
 }
 
 const _mutacionAnimEstado = new WeakMap();
-const _CLASES_FLASH = ['campo-flash', 'campo-flash-color', 'mosaico-flash'];
+const _CLASES_FLASH = ['campo-flash', 'campo-flash-color', 'mosaico-flash', 'destello-hoy'];
+/** Destellos que no animan el elemento sino una capa temporal propia (barrido + onda, solo transform/opacity); ver .destello-capa en responsivo-movimiento.css */
+const _CLASES_CAPA = ['mosaico-flash', 'destello-hoy'];
+
+function _quitarCapaDestello(el) {
+    el.querySelectorAll(':scope > .destello-capa').forEach(c => c.remove());
+}
+
+/**
+ * Capa con el barrido de luz (si el día/mosaico tiene relleno) y el aro de la onda. Si el relleno se recorta al contenido (estilos del calendario con hueco)
+ * la capa se achica al mismo tamaño, para que el barrido y el aro salgan del disco y no de la celda.
+ * @param {HTMLElement} el @param {boolean} conBarrido
+ */
+function _crearCapaDestello(el, conBarrido) {
+    _quitarCapaDestello(el);
+    const capa = document.createElement('span');
+    capa.className = 'destello-capa';
+    capa.setAttribute('aria-hidden', 'true');
+    const cs = getComputedStyle(el);
+    if (cs.backgroundClip === 'content-box') capa.style.inset = cs.paddingTop;
+    if (conBarrido) {
+        const recorte = document.createElement('span');
+        recorte.className = 'destello-recorte';
+        const franja = document.createElement('span');
+        franja.className = 'destello-franja';
+        recorte.appendChild(franja);
+        capa.appendChild(recorte);
+    }
+    const onda = document.createElement('span');
+    onda.className = 'destello-onda';
+    capa.appendChild(onda);
+    el.appendChild(capa);
+    return capa;
+}
 
 // ─── Destello (campo-flash / campo-flash-color) ─────────────────────────────
 // Ambas clases fijan `animation` con más especificidad que .mutacion-entrante, así que
@@ -77,9 +111,19 @@ function _aplicarFlash(el, clase, colorVar = null) {
     void el.offsetWidth;
     el.classList.add(clase);
 
+    if (_CLASES_CAPA.includes(clase)) {
+        const capa = _crearCapaDestello(el, !el.matches('.dia-sin-registro, .dia-filtrado'));
+        const totalMs = _getCSSdur('--demora-onda') + _getCSSdur('--dur-onda') + 50;
+        el._flashTimeout = setTimeout(() => { el.classList.remove(clase); capa.remove(); }, totalMs);
+        return;
+    }
+
+    // puede haber varias animaciones a la vez (barrido y onda): se espera a la que termina última (duración + demora, por sus iteraciones)
     const cs = getComputedStyle(el);
-    const duracionMs = (parseFloat(cs.animationDuration) || 0.5) * 1000;
-    const iteraciones = parseFloat(cs.animationIterationCount) || 1;
+    const lista = valor => valor.split(',').map(v => parseFloat(v) || 0);
+    const duraciones = lista(cs.animationDuration), demoras = lista(cs.animationDelay), vueltas = lista(cs.animationIterationCount);
+    const duracionMs = Math.max(0.5, ...duraciones.map((d, i) => (demoras[i % demoras.length] + d * (vueltas[i % vueltas.length] || 1)))) * 1000;
+    const iteraciones = 1;
     el._flashTimeout = setTimeout(() => el.classList.remove(clase), duracionMs * iteraciones);
 }
 
@@ -93,6 +137,7 @@ function _flashElemento(el, clase, colorVar = null) {
 function _diferirFlash(el, clase, colorVar) {
     clearTimeout(el._flashTimeout);
     el.classList.remove(clase);
+    _quitarCapaDestello(el);
     const pendiente = _flashDiferido.get(el) ?? new Map();
     pendiente.set(clase, colorVar);
     _flashDiferido.set(el, pendiente);
@@ -259,10 +304,29 @@ function _conteoEnCurso(el) {
     return est ? est.textoFinal : null;
 }
 
+/**
+ * Llama a `alPaso(e, t)` en cada cuadro durante `duracion` ms, con `t` de 0 a 1 y `e` su ease-out cúbico (la curva de los conteos y deslizamientos
+ * hechos a mano); al llegar a 1 llama a `alTerminar`. Si `alPaso` devuelve false se corta ahí. Devuelve la función que lo cancela.
+ * @param {number} duracion @param {(e: number, t: number) => (boolean | void)} alPaso @param {() => void} [alTerminar]
+ */
+function _recorrerCurva(duracion, alPaso, alTerminar) {
+    let cancelado = false;
+    const inicio = performance.now();
+    const paso = (/** @type {number} */ ahora) => {
+        if (cancelado) return;
+        const t = Math.min(1, Math.max(0, (ahora - inicio) / duracion));
+        const e = t >= 1 ? 1 : 1 - Math.pow(1 - t, 3);
+        if (alPaso(e, t) === false) return;
+        if (t < 1) requestAnimationFrame(paso); else alTerminar?.();
+    };
+    requestAnimationFrame(paso);
+    return () => { cancelado = true; };
+}
+
 function _cancelarConteo(el) {
     const est = _conteoEstado.get(el);
     if (!est) return;
-    est.cancelado = true;
+    est.cancelar();
     _conteoEstado.delete(el);
 }
 
@@ -274,20 +338,16 @@ function _animarConteo(el, texto, { duracion = _durSiAnima('--dur-conteo', el) }
         el.textContent = textoFinal;
         return false;
     }
-    const estado = { textoFinal, cancelado: false };
+    const estado = { textoFinal, cancelar: () => { } };
     _conteoEstado.set(el, estado);
     let ultimo = texto(0);
     el.textContent = ultimo;
-    const inicio = performance.now();
-    const paso = ahora => {
-        if (estado.cancelado) return;
-        if (el.textContent !== ultimo) { _cancelarConteo(el); return; }
-        const t = Math.min(1, Math.max(0, (ahora - inicio) / duracion));
-        const actual = t >= 1 ? textoFinal : texto(1 - Math.pow(1 - t, 3));
+    estado.cancelar = _recorrerCurva(duracion, (e, t) => {
+        if (el.textContent !== ultimo) { _cancelarConteo(el); return false; }   // otro lo escribió: el conteo se suelta
+        const actual = t >= 1 ? textoFinal : texto(e);
         if (actual !== ultimo) { el.textContent = actual; ultimo = actual; }
-        if (t < 1) requestAnimationFrame(paso); else _conteoEstado.delete(el);
-    };
-    requestAnimationFrame(paso);
+        return true;
+    }, () => { if (_conteoEstado.get(el) === estado) _conteoEstado.delete(el); });
     return true;
 }
 
@@ -424,8 +484,10 @@ function _animarTextoHover(el, fn) {
 }
 
 export const Animaciones = {
+    _recorrerCurva,
     _animarTextoHover,
     _durSiAnima,
+    _getCSSdur,
     DUR_ANIM,
     DUR_CALENDARIO,
     DUR_FICHAJE_OK,

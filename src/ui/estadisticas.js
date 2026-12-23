@@ -6,25 +6,24 @@ import { TiempoUtils } from '../core/tiempo-utils.js';
 import { Almacenamiento } from '../core/almacenamiento.js';
 import { TiposRegistro } from '../services/tipos-registro.js';
 import { EstadisticasPeriodo } from '../services/estadisticas-periodo.js';
-import { UIBase } from './base.js';
+import { Controles } from './controles.js';
 import { Configuracion } from './configuracion.js';
 import { html, icono } from '../core/html.js';
 import { EstadoApp } from '../services/estado-app.js';
 import { registrarSwipe } from './gestos.js';
-import { _crearPopupFlotante } from './popups.js';
+import { crearRanuraPopup } from './popups.js';
 import { Animaciones } from './animaciones.js';
 
 // ====================================================================
 //                     UI STATISTICS MODULE
 // ====================================================================
-const { _poblarSelect, toggleSeccionGen } = UIBase;
+const { poblarSelect, toggleSeccionGen } = Controles;
 const { _animarSlideElemento, _animarFadeSwap } = Animaciones;
 
 let modoEstadisticas = 'mensual';
 let _ultimosStatsRenderizados = null;
 
 const { calcularEstadisticasMes, calcularEstadisticasAnio, calcularEstadisticasSemana } = EstadisticasPeriodo;
-
 
 function _renderizarStats(stats, opciones = {}) {
     const { mostrarBtnReporte = true } = opciones;
@@ -83,8 +82,7 @@ function actualizarEstadisticas(mesAnio = null) {
     const selectMes = $('select-mes-stats');
     if (!mesAnio && selectMes) mesAnio = selectMes.value;
     if (mesAnio && selectMes) {
-        const [año, mes] = mesAnio.split('-').map(Number);
-        const tieneRegs = EstadoApp.registros().some(r => { const [a, m] = r.fecha.split('-').map(Number); return a === año && m === mes; });
+        const tieneRegs = EstadoApp.registros().some(r => TiempoUtils.esDeClaveMes(r.fecha, mesAnio));
         if (!tieneRegs) {
             mesAnio = TiempoUtils.claveMes(TiempoUtils.obtenerFechaHoy());
             if (selectMes) selectMes.value = mesAnio;
@@ -94,37 +92,34 @@ function actualizarEstadisticas(mesAnio = null) {
     _renderizarStats(stats, { mostrarBtnReporte: true });
 }
 
+// Cada período del selector de estadísticas: su select, su nombre, cómo se llena (llenarlo también dibuja sus estadísticas), cómo se dibuja un valor
+// elegido y la aclaración del popup del banco de horas. El botón y el deslizamiento los recorren en este orden.
+const PERIODOS = {
+    mensual: { etiqueta: 'Mensual', select: 'select-mes-stats', poblar: () => poblarSelectorMeses(), actualizar: (v) => actualizarEstadisticas(v),
+        notaSaldo: 'Se calcula a partir del PRIMER REGISTRO del mes.' },
+    anual: { etiqueta: 'Anual', select: 'select-anio-stats', poblar: () => poblarSelectorAnios(), actualizar: (v) => actualizarEstadisticasAnio(v),
+        notaSaldo: 'Se calcula a partir del PRIMER REGISTRO del año.' },
+    semanal: { etiqueta: 'Semanal', select: 'select-semana-stats', poblar: () => poblarSelectorSemanas(), actualizar: (v) => actualizarEstadisticasSemana(v),
+        notaSaldo: 'Se calcula a partir del PRIMER DÍA LABORAL de la semana.' },
+};
+const ORDEN_PERIODOS = /** @type {(keyof typeof PERIODOS)[]} */ (['mensual', 'anual', 'semanal']);
+
+/** El período elegido (uno desconocido cuenta como el mensual). */
+const _periodoActual = () => PERIODOS[/** @type {keyof typeof PERIODOS} */ (modoEstadisticas)] ?? PERIODOS.mensual;
+
+/** Muestra solo el selector del período elegido, pone su nombre y lo llena. */
 function _renderSelectorStats() {
-    const anioEl = $('select-anio-stats');
-    const mesEl = $('select-mes-stats');
-    const semEl = $('select-semana-stats');
-    const labelEl = $('label-periodo-toggle');
-    if (modoEstadisticas === 'anual') {
-        if (anioEl) anioEl.classList.remove('hidden');
-        if (mesEl) mesEl.classList.add('hidden');
-        if (semEl) semEl.classList.add('hidden');
-        if (labelEl) labelEl.textContent = 'Anual';
-        poblarSelectorAnios();
-    } else if (modoEstadisticas === 'semanal') {
-        if (anioEl) anioEl.classList.add('hidden');
-        if (mesEl) mesEl.classList.add('hidden');
-        if (semEl) semEl.classList.remove('hidden');
-        if (labelEl) labelEl.textContent = 'Semanal';
-        poblarSelectorSemanas();
-        actualizarEstadisticasSemana(semEl?.value);
-    } else {
-        if (anioEl) anioEl.classList.add('hidden');
-        if (mesEl) mesEl.classList.remove('hidden');
-        if (semEl) semEl.classList.add('hidden');
-        if (labelEl) labelEl.textContent = 'Mensual';
-        poblarSelectorMeses();
-    }
+    const actual = _periodoActual();
+    Object.values(PERIODOS).forEach(p => $(p.select)?.classList.toggle('hidden', p !== actual));
+    const label = $('label-periodo-toggle');
+    if (label) label.textContent = actual.etiqueta;
+    actual.poblar();
 }
 
 function poblarSelectorAnios() {
     const anios = [...new Set(EstadoApp.registros().map(r => r.fecha.substring(0, 4)))].sort().reverse();
     const anioActual = String(new Date().getFullYear());
-    _poblarSelect('select-anio-stats', anios, a => a, anioActual, actualizarEstadisticasAnio);
+    poblarSelect('select-anio-stats', anios, a => a, anioActual, actualizarEstadisticasAnio);
 }
 
 function actualizarEstadisticasAnio(anio) {
@@ -133,20 +128,14 @@ function actualizarEstadisticasAnio(anio) {
 }
 
 function _obtenerSemanas() {
-    const semanas = new Map();
-    EstadoApp.registros().forEach(r => {
-        const d = new Date(r.fecha + 'T00:00:00');
-        const lunes = TiempoUtils.obtenerLunes(d);
-        const key = TiempoUtils.formatearFechaLocal(lunes);
-        if (!semanas.has(key)) semanas.set(key, lunes);
-    });
-    return Array.from(semanas.keys()).sort().reverse();
+    const semanas = new Set(EstadoApp.registros().map(r => TiempoUtils.obtenerLunesSemanaISO(r.fecha)));
+    return [...semanas].sort().reverse();
 }
 
 function poblarSelectorSemanas() {
     const semanas = _obtenerSemanas();
     const lunesISO = TiempoUtils.formatearFechaLocal(TiempoUtils.obtenerLunes());
-    _poblarSelect('select-semana-stats', semanas, TiempoUtils.formatearRangoSemana, lunesISO, actualizarEstadisticasSemana, TiempoUtils.agruparMesesPorAnio);
+    poblarSelect('select-semana-stats', semanas, TiempoUtils.formatearRangoSemana, lunesISO, actualizarEstadisticasSemana, TiempoUtils.agruparMesesPorAnio);
 }
 
 function actualizarEstadisticasSemana(lunesISO) {
@@ -159,55 +148,24 @@ function _animarCambioStats(fn) {
     _animarFadeSwap(grid, fn);
 }
 
-function _cambiarPeriodoStats(selectId, actualizarFn) {
-    const v = $(selectId)?.value;
-    if (v !== undefined) _animarCambioStats(() => actualizarFn(v));
+/** Al elegir otro valor en el select de un período, sus estadísticas se redibujan con un fundido. @param {typeof PERIODOS[keyof typeof PERIODOS]} periodo */
+function _cambiarPeriodoStats(periodo) {
+    const v = $(periodo.select)?.value;
+    if (v !== undefined) _animarCambioStats(() => periodo.actualizar(v));
 }
-function cambiarMesStats() { _cambiarPeriodoStats('select-mes-stats', actualizarEstadisticas); }
-function cambiarSemanaStats() { _cambiarPeriodoStats('select-semana-stats', actualizarEstadisticasSemana); }
-function cambiarAnioStats() { _cambiarPeriodoStats('select-anio-stats', actualizarEstadisticasAnio); }
 
 function togglePeriodoStats(direccion = 1) {
-    if (_popupStatEl) {
-        const el = _popupStatEl;
-        _popupStatEl = null;
-        if (el._cerrar) el._cerrar();
-        else el.remove();
-    }
-    const selectMes = $('select-mes-stats');
-    const selectAnio = $('select-anio-stats');
-    const label = $('label-periodo-toggle');
-    const selectSemana = $('select-semana-stats');
-
-    const orden = ['mensual', 'anual', 'semanal'];
-    const idx = orden.indexOf(modoEstadisticas);
-    modoEstadisticas = orden[(idx + direccion + orden.length) % orden.length];
+    _ranuraStat.cerrar();
+    const idx = ORDEN_PERIODOS.indexOf(/** @type {keyof typeof PERIODOS} */ (modoEstadisticas));
+    modoEstadisticas = ORDEN_PERIODOS[(idx + direccion + ORDEN_PERIODOS.length) % ORDEN_PERIODOS.length];
     Almacenamiento.setItem(STORAGE_KEYS.MODO_ESTADISTICAS, modoEstadisticas);
-
-    _animarSlideElemento($('stats-inner'), direccion, () => {
-        selectMes.classList.add('hidden');
-        selectAnio.classList.add('hidden');
-        if (selectSemana) selectSemana.classList.add('hidden');
-        if (modoEstadisticas === 'anual') {
-            selectAnio.classList.remove('hidden');
-            if (label) label.textContent = 'Anual';
-            poblarSelectorAnios();
-        } else if (modoEstadisticas === 'semanal') {
-            if (selectSemana) selectSemana.classList.remove('hidden');
-            if (label) label.textContent = 'Semanal';
-            poblarSelectorSemanas();
-        } else {
-            selectMes.classList.remove('hidden');
-            if (label) label.textContent = 'Mensual';
-            poblarSelectorMeses();
-        }
-    });
+    _animarSlideElemento($('stats-inner'), direccion, _renderSelectorStats);
 }
 
 function poblarSelectorMeses() {
     const meses = [...new Set(EstadoApp.registros().map(r => TiempoUtils.claveMes(r.fecha)))].sort().reverse();
     const mesActual = TiempoUtils.claveMes(TiempoUtils.obtenerFechaHoy());
-    _poblarSelect('select-mes-stats', meses, TiempoUtils.nombreMesCapitalizado, mesActual, actualizarEstadisticas, TiempoUtils.agruparMesesPorAnio);
+    poblarSelect('select-mes-stats', meses, TiempoUtils.nombreMesCapitalizado, mesActual, actualizarEstadisticas, TiempoUtils.agruparMesesPorAnio);
 }
 
 const {
@@ -232,7 +190,7 @@ const AJUSTE_POR_STAT = {
     'stat-promedio-diario': 'config-row-horas-diarias',
 };
 
-let _popupStatEl = null;
+const _ranuraStat = crearRanuraPopup();
 
 /** Título y descripción del popup de una estadística, con los datos actuales (modo, días hábiles, objetivo...) agregados al final. */
 function _infoPopupStat(statId) {
@@ -251,13 +209,7 @@ function _infoPopupStat(statId) {
                 , html`<div class="stat-popup-metric"><span>Utilizado</span><strong>${TiempoUtils.horasATexto(horasUtil, 'short')}</strong></div>`);
         }
 
-        const modoTexto = modoEstadisticas === 'anual'
-            ? 'Se calcula a partir del PRIMER REGISTRO del año.'
-            : modoEstadisticas === 'mensual'
-                ? 'Se calcula a partir del PRIMER REGISTRO del mes.'
-                : modoEstadisticas === 'semanal'
-                    ? 'Se calcula a partir del PRIMER DÍA LABORAL de la semana.'
-                    : null;
+        const modoTexto = PERIODOS[/** @type {keyof typeof PERIODOS} */ (modoEstadisticas)]?.notaSaldo ?? null;
         if (modoTexto) partes.push(nota(modoTexto));
 
         if (partes.length) info = conExtra(partes);
@@ -291,12 +243,7 @@ function _infoPopupStat(statId) {
 
 function _popupStat(event, statId) {
     event.stopPropagation();
-    if (_popupStatEl) {
-        const el = _popupStatEl;
-        _popupStatEl = null;
-        if (el._cerrar) el._cerrar();
-        else el.remove();
-    }
+    _ranuraStat.cerrar();
 
     const info = _infoPopupStat(statId);
 
@@ -307,7 +254,7 @@ function _popupStat(event, statId) {
             Modificar
         </button>` : '';
 
-    const { popup, cerrar } = _crearPopupFlotante({
+    const { popup, cerrar } = _ranuraStat.abrir({
         className: 'stat-popup',
         id: '_stat-popup',
         dataset: { statId },
@@ -318,9 +265,7 @@ function _popupStat(event, statId) {
         event,
         selectorTrigger: '.stat-item',
         esMismoTrigger: item => item.dataset.statId === statId,
-        alCerrar: (p) => { if (_popupStatEl === p) _popupStatEl = null; }
     });
-    _popupStatEl = popup;
 
     popup.querySelector('#_stat-popup-btn-modificar')?.addEventListener('click', () => {
         cerrar();
@@ -332,11 +277,8 @@ function _onclickStatItem(event) {
     const item = event.currentTarget;
     const valueEl = item.querySelector('.stat-value');
     if (!valueEl || !valueEl.id) return;
-    if (_popupStatEl && _popupStatEl.dataset.statId === valueEl.id) {
-        const el = _popupStatEl;
-        _popupStatEl = null;
-        if (el._cerrar) el._cerrar();
-        else el.remove();
+    if (_ranuraStat.actual()?.dataset.statId === valueEl.id) {
+        _ranuraStat.cerrar();
         return;
     }
     item.dataset.statId = valueEl.id;
@@ -355,21 +297,13 @@ function _bindStatItemPopups(container) {
 function toggleStats() {
     toggleSeccionGen('form-stats', 'icon-indicator-stats', STORAGE_KEYS.STATS_EXPANDIDO, () => {
         registrarSwipe($('form-stats'), dir => togglePeriodoStats(dir));
-        if (modoEstadisticas === 'anual') {
-            poblarSelectorAnios();
-        } else if (modoEstadisticas === 'semanal') {
-            poblarSelectorSemanas();
-        } else {
-            poblarSelectorMeses();
-        }
+        _periodoActual().poblar();
     });
 }
 
 function bindEventos() {
     document.querySelector('#card-estadisticas .card-header-clickable')?.addEventListener('click', () => toggleStats());
-    $('select-mes-stats')?.addEventListener('change', () => cambiarMesStats());
-    $('select-anio-stats')?.addEventListener('change', () => cambiarAnioStats());
-    $('select-semana-stats')?.addEventListener('change', () => cambiarSemanaStats());
+    Object.values(PERIODOS).forEach(p => $(p.select)?.addEventListener('change', () => _cambiarPeriodoStats(p)));
     $('btn-toggle-periodo')?.addEventListener('click', () => togglePeriodoStats());
     $('btn-reporte')?.addEventListener('click', () => abrirModalReporteSecciones(modoEstadisticas));
     $('reporte-secciones-lista')?.addEventListener('click', (e) => {

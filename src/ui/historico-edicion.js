@@ -6,13 +6,13 @@ import { TiempoUtils } from '../core/tiempo-utils.js';
 import { Almacenamiento } from '../core/almacenamiento.js';
 import { GestorModales } from './gestor-modales.js';
 import { TiposRegistro } from '../services/tipos-registro.js';
-import { UIBase } from './base.js';
+import { Controles } from './controles.js';
 import { Calendario } from './calendario.js';
 import { Configuracion } from './configuracion.js';
 import { html, icono } from '../core/html.js';
 import { EstadoApp } from '../services/estado-app.js';
 import { setIconoBtn } from './boton-fichar.js';
-import { _crearPopupFlotante } from './popups.js';
+import { crearRanuraPopup } from './popups.js';
 import { mostrarToast } from './toast.js';
 import { Objetivos } from '../services/objetivos.js';
 import { EdicionGrupo } from '../services/edicion-grupo.js';
@@ -22,7 +22,7 @@ import { VistaPrevia } from './vista-previa.js';
 // ====================================================================
 //           UI HISTORY EDIT, FILTERS & HEADER ACTIONS MODULE
 // ====================================================================
-const { _setBtnActivo } = UIBase;
+const { setBtnActivo } = Controles;
 
 let edicionBloqueada = true;
 
@@ -91,7 +91,7 @@ function toggleCredito() {
     const estaActivo = btn.dataset.activo === "true";
 
     btn.dataset.activo = estaActivo ? "false" : "true";
-    _setBtnActivo('btn-toggle-credito', !estaActivo);
+    setBtnActivo('btn-toggle-credito', !estaActivo);
     mostrarToast(!estaActivo ? 'Asueto | Salida temprana activado' : 'Asueto | Salida temprana desactivado', 'info');
 }
 
@@ -120,7 +120,6 @@ function _actualizarHintEdicion() {
         hint.textContent = '';
     }
 }
-
 
 function actualizarHintGrupo() {
     const hint = $('edit-grupo-hint');
@@ -166,7 +165,7 @@ async function guardarEdicionGrupoDesdeFormulario() {
     if (el) el.addEventListener('change', actualizarHintGrupo);
 });
 
-let _popupFiltrosEl = null;
+const _ranuraFiltros = crearRanuraPopup();
 
 function mostrarFiltros(event) {
     if (Filtros.obtenerRegistrosFiltrados().length !== EstadoApp.registros().length) {
@@ -178,18 +177,12 @@ function mostrarFiltros(event) {
     const btnFiltro = $('btn-filtro');
     if (!btnFiltro) return;
 
-    if (_popupFiltrosEl) {
-        const el = _popupFiltrosEl;
-        _popupFiltrosEl = null;
-        if (el._cerrar) el._cerrar();
-        else el.remove();
-        return;
-    }
+    if (_ranuraFiltros.cerrar()) return;
 
     const tipos = TiposRegistro.obtenerTodosLosTipos();
     const opcionesTipo = tipos.map(t => html`<option value="${t.id}">${t.emoji} ${t.labelPlural}</option>`);
 
-    const popup = _crearPopupFlotante({
+    const popup = _ranuraFiltros.abrir({
         className: 'filtro-popup',
         id: '_filtro-popup',
         html: html`
@@ -216,9 +209,7 @@ function mostrarFiltros(event) {
         event: event && event.currentTarget ? event : { currentTarget: btnFiltro },
         selectorTrigger: '#btn-filtro',
         esMismoTrigger: () => true,
-        alCerrar: (p) => { if (_popupFiltrosEl === p) _popupFiltrosEl = null; }
     }).popup;
-    _popupFiltrosEl = popup;
 
     const aplicarInmediato = () => {
         const desde = $('filtro-fecha-desde').value;
@@ -234,12 +225,7 @@ function mostrarFiltros(event) {
 }
 
 function cerrarFiltros() {
-    if (_popupFiltrosEl) {
-        const el = _popupFiltrosEl;
-        _popupFiltrosEl = null;
-        if (el._cerrar) el._cerrar();
-        else el.remove();
-    }
+    _ranuraFiltros.cerrar();
 }
 
 function _setIconHistorico(icon, estado) {
@@ -402,7 +388,6 @@ function cerrarEdicionGrupo() {
         setBloqueoEdicionGrupo(true);
     });
 }
-
 
 export const HistoricoEdicion = {
     cerrarEdicion,

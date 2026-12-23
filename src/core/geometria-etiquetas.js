@@ -6,8 +6,7 @@
 export const ANCHO_CONECTOR = 27;        // de la marca al final de la línea diagonal (vista diaria; coincide con el path de las marcas de index.html)
 export const SEPARACION_ETIQUETA = 2;    // del final de la línea a la etiqueta
 export const MARGEN_HORAS = 12;          // separación mínima entre horas del mismo lado antes de reubicar la entrada
-const ANCHO_DIAGONAL = 16;        // de la marca al extremo de la sigla rotada (línea diagonal más separación)
-const ANCHO_PASO_DIAGONAL = 24;   // ancho de pista que ocupa cada sigla en diagonal (paralelas entre sí)
+const ANCHO_DIAGONAL = 16;        // de la marca al borde de la etiqueta de la vista semanal (línea diagonal más separación)
 const MEDIO_ANCHO_MARCA = 3;
 
 /**
@@ -32,44 +31,78 @@ export function geometriaConector(x, w, margen = 0, forzarEspejado = false) {
 }
 
 /**
- * Vista semanal con la sigla en diagonal: la línea sale de la marca a 45° (hacia abajo/arriba y a la izquierda) y la sigla, rotada a 45°,
- * sigue la misma recta con su extremo pegado al final de la línea. Si a la izquierda no hay lugar para la sigla rotada, todo se espeja a la derecha.
- * `left` es el borde izquierdo de la etiqueta sin rotar (el giro es sobre el extremo que toca la línea); `desde`/`hasta` es el tramo de pista que ocupa:
- * como las siglas quedan paralelas, dos del mismo lado no se pisan mientras sus marcas estén separadas lo que ocupa una (`ANCHO_PASO_DIAGONAL`).
+ * Vista semanal: la línea sale de la marca a 45° (hacia abajo/arriba y a la izquierda) y la etiqueta (sigla y, debajo, tiempo neto o tipo de día), derecha, queda
+ * con su borde pegado al final de la línea. Si a la izquierda no hay lugar, todo se espeja a la derecha.
+ * `left` es el borde izquierdo de la etiqueta; `desde`/`hasta` es el tramo de pista que ocupa (más `margen / 2` a cada lado), para detectar choques con otras del mismo lado.
  * @param {number} x
- * @param {number} w ancho de la etiqueta sin rotar
- * @param {number} h alto de la etiqueta sin rotar
+ * @param {number} w ancho de la etiqueta (el de su línea más larga)
  * @param {number} [margen]
+ * @param {boolean} [forzarEspejado] a la derecha aunque a la izquierda entre
  */
-export function geometriaDiagonal(x, w, h, margen = 0) {
-    const alcance = ANCHO_DIAGONAL + Math.SQRT1_2 * (w + h / 2);
-    const espejado = x - alcance < 0;
+export function geometriaDiagonal(x, w, margen = 0, forzarEspejado = false) {
+    const espejado = forzarEspejado || x - ANCHO_DIAGONAL - w < 0;
+    const left = espejado ? x + ANCHO_DIAGONAL : x - ANCHO_DIAGONAL - w;
     return {
         espejado,
-        left: espejado ? x + ANCHO_DIAGONAL : x - ANCHO_DIAGONAL - w,
-        desde: x - ANCHO_PASO_DIAGONAL / 2 - margen / 2,
-        hasta: x + ANCHO_PASO_DIAGONAL / 2 + margen / 2
+        left,
+        desde: espejado ? x - MEDIO_ANCHO_MARCA : left - margen / 2,
+        hasta: espejado ? left + w + margen / 2 : x + MEDIO_ANCHO_MARCA
     };
 }
 
 /**
- * Reparte las etiquetas entre el lado de arriba y el de abajo de la barra: cada una prueba primero su lado preferido y después el otro;
- * si en ninguno entra sin pisar a otra ya ubicada, queda sin lado (`null`: se muestra solo el punto de anclaje).
- * Se ubican primero las de mayor prioridad (a igual prioridad, por orden).
- * @template {{ desde: number, hasta: number, preferido: 'arriba' | 'abajo', prioridad?: number, orden: number }} T
+ * Vista semanal: elige para cada etiqueta lado (arriba/abajo) y dirección (a la izquierda de su marca o espejada a la derecha) de modo que se vean todas las que se pueda.
+ * Prueba todas las combinaciones (son pocos días) y se queda con la que muestra más etiquetas, valorando más las de mayor prioridad; a igual cantidad,
+ * la que respeta más el lado preferido y la dirección normal (a la izquierda). Una etiqueta no se espeja si se sale de la pista por la derecha
+ * ni va a la izquierda si se sale por la izquierda. Las que no entran de ninguna forma quedan sin lado (`null`: solo el punto).
+ * @template {{ x: number, w: number, preferido: 'arriba' | 'abajo', prioridad?: number }} T
  * @param {T[]} items
- * @returns {Map<T, 'arriba' | 'abajo' | null>}
+ * @param {number} ancho ancho de la pista
+ * @param {number} [margen] separación mínima entre etiquetas del mismo lado
+ * @returns {Map<T, { lado: 'arriba' | 'abajo' | null, left: number, espejado: boolean }>}
  */
-export function repartirLados(items) {
-    /** @type {Record<'arriba' | 'abajo', T[]>} */
+export function ubicarEtiquetasSemana(items, ancho, margen = 0) {
+    const opciones = items.map(it => {
+        const izq = geometriaDiagonal(it.x, it.w, margen, false);
+        const der = geometriaDiagonal(it.x, it.w, margen, true);
+        const direcciones = [];
+        if (!izq.espejado) direcciones.push({ g: izq, costo: 0 });
+        if (der.left + it.w <= ancho) direcciones.push({ g: der, costo: izq.espejado ? 0 : 1 });
+        const otro = it.preferido === 'arriba' ? 'abajo' : 'arriba';
+        const valor = 1000 + 100 * (it.prioridad ?? 2);
+        const lista = [];
+        [it.preferido, otro].forEach((lado, i) => direcciones.forEach(d =>
+            lista.push({ lado, g: d.g, puntos: valor - 2 * i - d.costo })));
+        return lista.sort((a, b) => b.puntos - a.puntos);
+    });
+    const maximo = opciones.map(l => l[0]?.puntos ?? 0);
+    const restante = maximo.map((_, i) => maximo.slice(i).reduce((s, v) => s + v, 0));
+    /** @type {Record<'arriba' | 'abajo', { desde: number, hasta: number }[]>} */
     const ocupado = { arriba: [], abajo: [] };
-    const libre = (lado, it) => ocupado[lado].every(o => it.hasta <= o.desde || it.desde >= o.hasta);
+    /** @type {any[]} */
+    const actual = [];
+    /** @type {{ puntos: number, eleccion: any[] }} */
+    let mejor = { puntos: -1, eleccion: [] };
+    const buscar = (i, puntos) => {
+        if (puntos + (restante[i] ?? 0) <= mejor.puntos) return;
+        if (i === items.length) { mejor = { puntos, eleccion: [...actual] }; return; }
+        for (const op of opciones[i]) {
+            const { desde, hasta } = op.g;
+            if (!ocupado[op.lado].every(o => hasta <= o.desde || desde >= o.hasta)) continue;
+            ocupado[op.lado].push(op.g); actual.push(op);
+            buscar(i + 1, puntos + op.puntos);
+            ocupado[op.lado].pop(); actual.pop();
+        }
+        actual.push(null);
+        buscar(i + 1, puntos);
+        actual.pop();
+    };
+    buscar(0, 0);
     const resultado = new Map();
-    [...items].sort((a, b) => (b.prioridad ?? 2) - (a.prioridad ?? 2) || a.orden - b.orden).forEach(it => {
-        const lado = it.preferido === 'arriba' ? (libre('arriba', it) ? 'arriba' : libre('abajo', it) ? 'abajo' : null)
-            : (libre('abajo', it) ? 'abajo' : libre('arriba', it) ? 'arriba' : null);
-        resultado.set(it, lado);
-        if (lado) ocupado[lado].push(it);
+    items.forEach((it, i) => {
+        const op = mejor.eleccion[i];
+        const sinLugar = geometriaDiagonal(it.x, it.w, margen);
+        resultado.set(it, op ? { lado: op.lado, left: op.g.left, espejado: op.g.espejado } : { lado: null, left: sinLugar.left, espejado: sinLugar.espejado });
     });
     return resultado;
 }

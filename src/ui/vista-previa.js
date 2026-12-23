@@ -22,9 +22,10 @@ import { Animaciones } from './animaciones.js';
 
 /** @typedef {{ etiqueta: string, descripcion?: string, icono?: string, valor: () => string, alTocar: () => void, visible?: () => boolean }} FilaVistaPrevia */
 /** @typedef {{ id: string, etiqueta: string, fondo: string, acento: string }} OpcionCirculo */
-/** @typedef {{ opciones: OpcionCirculo[], actual: () => string, alElegir: (id: string) => void }} CirculosVistaPrevia */
+/** Un grupo de círculos; con `titulo` se muestra un rótulo encima (hace falta cuando hay más de un grupo). */
+/** @typedef {{ titulo?: string, opciones: OpcionCirculo[], actual: () => string, alElegir: (id: string) => void }} CirculosVistaPrevia */
 /** `idObjetivo` es la tarjeta que se lleva a la vista (sin él no hay tarjeta); `circulos` reemplaza a las filas; `sinVelo` deja la página sin atenuar. */
-/** @typedef {{ id: string, titulo: string, idObjetivo?: string, filas: FilaVistaPrevia[], circulos?: CirculosVistaPrevia, sinVelo?: boolean, antes?: () => void, alCerrar?: () => void }} ConfigVistaPrevia */
+/** @typedef {{ id: string, titulo: string, idObjetivo?: string, filas: FilaVistaPrevia[], circulos?: CirculosVistaPrevia[], sinVelo?: boolean, antes?: () => void, alCerrar?: () => void }} ConfigVistaPrevia */
 
 const NS_SVG = 'http://www.w3.org/2000/svg';
 /** Demora entre cerrar Ajustes y mostrar la vista previa: deja pasar el popstate del modal para que los dos historiales no se pisen. */
@@ -58,7 +59,7 @@ const _vistas = {};
 /** @type {string[]} */
 let _orden = [];
 
-/** @type {{ cfg: ConfigVistaPrevia, objetivo: HTMLElement | null, restaurar: (() => void) | null, filas: { def: FilaVistaPrevia, envoltorio: HTMLElement, btn: HTMLElement, valor: HTMLElement }[], circulos: { def: CirculosVistaPrevia, btns: { id: string, btn: HTMLElement }[], nombre: HTMLElement } | null, observer: ResizeObserver | null, timer: any } | null} */
+/** @type {{ cfg: ConfigVistaPrevia, objetivo: HTMLElement | null, restaurar: (() => void) | null, filas: { def: FilaVistaPrevia, envoltorio: HTMLElement, btn: HTMLElement, valor: HTMLElement }[], circulos: { def: CirculosVistaPrevia, btns: { id: string, btn: HTMLElement }[] }[], observer: ResizeObserver | null, timer: any } | null} */
 let _activa = null;
 let _cambiando = false;
 let _iniciada = false;
@@ -129,9 +130,18 @@ function _construirFilas(defs) {
 
 /** En lugar de filas, círculos de color para elegir (el tema): cada uno muestra el fondo y el acento de su opción. @param {HTMLElement} cont @param {CirculosVistaPrevia} def */
 function _construirCirculos(cont, def) {
+    const seccion = document.createElement('div');
+    seccion.className = 'vista-previa-circulos-seccion';
+    if (def.titulo) {
+        const rotulo = document.createElement('span');
+        rotulo.className = 'vista-previa-circulos-titulo';
+        rotulo.textContent = def.titulo;
+        seccion.append(rotulo);
+    }
     const grupo = document.createElement('div');
     grupo.className = 'vista-previa-circulos';
     grupo.setAttribute('role', 'group');
+    if (def.titulo) grupo.setAttribute('aria-label', def.titulo);
     const btns = def.opciones.map(op => {
         const btn = document.createElement('button');
         btn.type = 'button';
@@ -144,21 +154,19 @@ function _construirCirculos(cont, def) {
         grupo.append(btn);
         return { id: op.id, btn };
     });
-    const nombre = document.createElement('span');
-    nombre.className = 'vista-previa-circulos-nombre';
-    cont.append(grupo, nombre);
-    if (_activa) _activa.circulos = { def, btns, nombre };
+    seccion.append(grupo);
+    cont.append(seccion);
+    _activa?.circulos.push({ def, btns });
 }
 
 function _marcarCirculos() {
-    const c = _activa?.circulos;
-    if (!c) return;
-    const actual = c.def.actual();
-    c.btns.forEach(({ id, btn }) => {
-        btn.classList.toggle('activo', id === actual);
-        btn.setAttribute('aria-pressed', String(id === actual));
+    _activa?.circulos.forEach(c => {
+        const actual = c.def.actual();
+        c.btns.forEach(({ id, btn }) => {
+            btn.classList.toggle('activo', id === actual);
+            btn.setAttribute('aria-pressed', String(id === actual));
+        });
     });
-    c.nombre.textContent = c.def.opciones.find(o => o.id === actual)?.etiqueta ?? '';
 }
 
 /** Arma el contenido del panel de la vista activa (título, filas o círculos), sin animar. */
@@ -171,12 +179,12 @@ function _poblar() {
     $('vista-previa-titulo')?.classList.toggle('con-otras', _orden.length > 1);
     document.body.classList.toggle('vista-previa-sin-velo', !!cfg.sinVelo);
     const cont = $('vista-previa-filas');
-    _activa.circulos = null;
+    _activa.circulos = [];
     if (cont) cont.classList.toggle('settings-list', !cfg.circulos);
     if (cfg.circulos && cont) {
         cont.replaceChildren();
         _activa.filas = [];
-        _construirCirculos(cont, cfg.circulos);
+        cfg.circulos.forEach(def => _construirCirculos(cont, def));
     } else {
         _activa.filas = _construirFilas(cfg.filas);
     }
@@ -299,6 +307,7 @@ function _mostrar() {
     velo.classList.add('show');
     panel.classList.add('show');
     panel.inert = false;
+    _sinRestaurarScroll();
     history.pushState({ vistaPrevia: true }, '');
 
     _medirPanel();
@@ -321,8 +330,8 @@ function abrir(cfg) {
     if (_activa) return;
     const objetivo = cfg.idObjetivo ? $(cfg.idObjetivo) : null;
     if (cfg.idObjetivo && !objetivo) return;
-    cancelAnimationFrame(_animSalida);
-    _activa = { cfg, objetivo, restaurar: null, filas: [], circulos: null, observer: null, timer: null };
+    _animSalida?.();
+    _activa = { cfg, objetivo, restaurar: null, filas: [], circulos: [], observer: null, timer: null };
     _cerrando = false;
     cfg.antes?.();
     _activa.restaurar = _preparadores[cfg.id]?.() ?? null;
@@ -429,6 +438,30 @@ function _bindRueda() {
     }, { passive: false });
 }
 
+// Al cerrar se vuelve atrás en el historial, y el navegador restauraría de golpe el scroll que había al abrir (en el celular se ve un salto),
+// pisando el desplazamiento suave de salida (ver _soltarEspacioInferior). Mientras dura la vista previa la restauración queda en manual: el modo
+// es de cada entrada del historial y la nueva lo hereda, así cuenta para la de destino al volver. Después del cierre vuelve a como estaba
+// (al recargar la página el navegador sigue conservando la posición).
+/** @type {ScrollRestoration | null} */
+let _restauracionAnterior = null;
+let _timerRestauracion = 0;
+
+function _sinRestaurarScroll() {
+    clearTimeout(_timerRestauracion);
+    if (!('scrollRestoration' in history)) return;
+    if (_restauracionAnterior === null) _restauracionAnterior = history.scrollRestoration;
+    history.scrollRestoration = 'manual';
+}
+
+function _restaurarScrollComoEstaba() {
+    clearTimeout(_timerRestauracion);
+    _timerRestauracion = window.setTimeout(() => {
+        if (_activa || _restauracionAnterior === null) return;   // se abrió otra vista previa mientras tanto
+        history.scrollRestoration = _restauracionAnterior;
+        _restauracionAnterior = null;
+    }, DESLIZ_SALIDA_MS + 200);
+}
+
 /** Pide cerrar: la vuelta atrás del historial dispara el popstate, que termina el cierre. */
 function cerrar() {
     if (!_activa || _cerrando) return;
@@ -439,7 +472,8 @@ function cerrar() {
 }
 
 /** Animación en curso del desplazamiento de salida (ver `_soltarEspacioInferior`). */
-let _animSalida = 0;
+/** @type {(() => void) | null} cancela el desplazamiento de salida en curso */
+let _animSalida = null;
 
 function _quitarEspacioInferior() {
     document.body.classList.remove('vista-previa-activa');
@@ -451,21 +485,17 @@ function _quitarEspacioInferior() {
  * Para que sea suave se lleva primero el desplazamiento hasta donde queda sin ese espacio y recién entonces se lo quita.
  */
 function _soltarEspacioInferior() {
-    cancelAnimationFrame(_animSalida);
+    _animSalida?.();
     const reservado = parseFloat(getComputedStyle(document.body).paddingBottom) || 0;
     const maximo = Math.max(0, document.documentElement.scrollHeight - reservado - window.innerHeight);
     const desde = window.scrollY;
     if (desde <= maximo + 1 || Movimiento.reducido()) { _quitarEspacioInferior(); return; }
-    const inicio = performance.now();
-    const paso = (/** @type {number} */ ahora) => {
+    _animSalida = Animaciones._recorrerCurva(DESLIZ_SALIDA_MS, (e) => {
         // otra vista previa abierta mientras tanto se queda con el espacio
-        if (_activa) return;
-        const t = Math.min(1, (ahora - inicio) / DESLIZ_SALIDA_MS);
-        window.scrollTo(0, desde + (maximo - desde) * (1 - Math.pow(1 - t, 3)));
-        if (t < 1) _animSalida = requestAnimationFrame(paso);
-        else _quitarEspacioInferior();
-    };
-    _animSalida = requestAnimationFrame(paso);
+        if (_activa) return false;
+        window.scrollTo(0, desde + (maximo - desde) * e);
+        return true;
+    }, _quitarEspacioInferior);
 }
 
 function _finalizar() {
@@ -478,6 +508,7 @@ function _finalizar() {
     activa.objetivo?.classList.remove('vista-previa-objetivo');
     document.body.classList.remove('vista-previa-sin-velo');
     _soltarEspacioInferior();
+    _restaurarScrollComoEstaba();
     $('vista-previa-velo')?.classList.remove('show');
     const panel = $('vista-previa-panel');
     // el foco sale del panel antes de ocultarlo (un elemento oculto a los lectores de pantalla no puede conservarlo) y `inert` lo saca del orden de Tab

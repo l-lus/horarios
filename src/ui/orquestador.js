@@ -1,5 +1,5 @@
 import { Preferencias } from '../core/preferencias.js';
-import { STORAGE_KEYS } from '../core/constantes.js';
+import { STORAGE_KEYS, DEMORA_ARRANQUE_MS } from '../core/constantes.js';
 import { $ } from '../core/dom.js';
 import { Formularios } from './formularios.js';
 import { EventosApp } from '../core/eventos.js';
@@ -18,13 +18,15 @@ import { GestorPerfiles } from '../services/gestor-perfiles.js';
 import { GestorModales } from './gestor-modales.js';
 import { GestorHistorial } from '../services/gestor-historial.js';
 import { TiposRegistro } from '../services/tipos-registro.js';
-import { UIBase } from './base.js';
+import { Controles } from './controles.js';
+import { Descarga } from './descarga.js';
+import { FraseModal } from './frase-modal.js';
 import { Perfiles } from './perfiles.js';
 import { Calendario } from './calendario.js';
-import { SincronizacionGist } from '../services/sincronizacion-gist.js';
-import { GistRespaldo } from './gist-respaldo.js';
+import { CentroRespaldo } from './centro-respaldo.js';
 import { RespaldoLocal } from './respaldo-local.js';
 import { Historico } from './historico.js';
+import { Atajos } from './atajos.js';
 import { HistoricoEdicion } from './historico-edicion.js';
 import { Estadisticas } from './estadisticas.js';
 import { Reportes } from './reportes.js';
@@ -39,19 +41,20 @@ import { OrdenTarjetas } from './orden-tarjetas.js';
 import { Notificaciones } from './notificaciones.js';
 import { Configuracion } from './configuracion.js';
 import { HistorialDias } from './historial-dias.js';
+import { VerificarFeriados } from './verificar-feriados.js';
 import { SeguridadYUtils as S } from '../core/seguridad.js';
 import { GestionDatos } from '../services/gestion-datos.js';
 import { EstadoApp } from '../services/estado-app.js';
-import { resetearBoton, restaurarBotonGuardarEdicion, animarExitoFichaje } from './boton-fichar.js';
+import { resetearBoton, restaurarBotonGuardarEdicion, animarExitoFichaje, llamarAtencionFicharAlCargar, avisarFichaje } from './boton-fichar.js';
 import { registrarSwipe, debounce } from './gestos.js';
 import { mostrarToast, _habilitarCierreToast } from './toast.js';
 import { Animaciones } from './animaciones.js';
 import { DiasHabiles } from '../services/dias-habiles.js';
+import { AccionesUI } from './acciones-ui.js';
 
-const {
-    _actualizarOffsetsStickyMes, actualizarOffsetsStickyMesDebounced, mostrarError, limpiarError,
-    obtenerNombrePerfilSafe, descargarJSON, _avisarFichaje, aplicarFeedbackCampos
-} = UIBase;
+const { _actualizarOffsetsStickyMes, actualizarOffsetsStickyMesDebounced } = Historico;
+const { mostrarError, limpiarError, aplicarFeedbackCampos } = Controles;
+const { obtenerNombrePerfilSafe } = Descarga;
 const { _esperarAnim } = Animaciones;
 
 const {
@@ -62,9 +65,7 @@ const {
     _cerrarSelectorMeses, toggleVistaHistorico, setVistaHistoricoCalendario
 } = Calendario;
 
-const {
-    actualizarBotonesHistorico, cerrarModalGist, gistMergeCancelar, gistSubir, gistBajar
-} = GistRespaldo;
+const { actualizarBotonesHistorico } = CentroRespaldo;
 
 const { cerrarImportar, cerrarExportar, toggleCamposRangoExport } = RespaldoLocal;
 
@@ -134,20 +135,32 @@ function _suscribirEventosServicios() {
     });
 }
 
+/** Abre el modal de edición ya poblado: bloqueado, y al pintarse revisa el botón de crédito y el resumen. */
+function _abrirModalEdicion() {
+    setBloqueoEdicion(true);
+    GestorModales.abrir('modal-editar');
+    requestAnimationFrame(() => {
+        verificarBloqueoCredito();
+        Formularios.edicion.refrescarHintResumen();
+    });
+}
+
 function _initGlobales() {
     _suscribirEventosServicios();
     GestorPerfiles.inicializar();
     
+    AccionesUI.registrar({ actualizarUI, actualizarEstadoBotonTimerMain, verificarBloqueoCredito, cambiarConFundido: _cambiarConFundido });
     EstadoApp.configurarNotificaciones({
         abrirModal: GestorModales.abrir,
         actualizarEstadoBotonTimerMain, actualizarHintGrupo, actualizarUI,
         animarExitoFichaje, aplicarFeedbackCampos, cerrarEdicion, cerrarEdicionGrupo, cerrarFiltros, cerrarImportar,
         cerrarTodosModales: GestorModales.cerrarTodos,
         confirmarModal: GestorModales.confirmar,
-        descargarJSON, avisarFichaje: _avisarFichaje, iniciarTimerAutoCierreBotones, limpiarError, mostrarError, mostrarToast,
-        obtenerNombrePerfilSafe, resetearBoton, restaurarBotonGuardarEdicion, setBloqueoEdicion,
-        setBloqueoEdicionGrupo, temaGuardado: GestorTemas.temaGuardado, verificarBloqueoCredito,
-        formularioRegistro: Formularios.registro, formularioEdicion: Formularios.edicion,
+        confirmarConCasilla: GestorModales.confirmarConCasilla,
+        descargarArchivo: Descarga.descargarArchivo, pedirFrase: FraseModal.pedir, avisarFichaje: avisarFichaje, iniciarTimerAutoCierreBotones, limpiarError, mostrarError, mostrarToast,
+        obtenerNombrePerfilSafe, resetearBoton, restaurarBotonGuardarEdicion,
+        setBloqueoEdicionGrupo, temaGuardado: GestorTemas.temaGuardado,
+        formularioRegistro: Formularios.registro, formularioEdicion: { ...Formularios.edicion, abrir: _abrirModalEdicion },
         leerObjetivoEdicion: () => parseFloat($('edit-objetivo')?.dataset.valor ?? ''),
         hayUIBloqueante: () => !!document.querySelector('.modal.show') || document.body.classList.contains('config-onboarding'),
         forzarVista: _forzarVista, cambiarConFundido: _cambiarConFundido, prepararMostrarFaseAlRenderizar: _prepararMostrarFaseAlRenderizar, retenerRegistroAyer: _retenerRegistroAyer, refrescarConfigSiVisible
@@ -155,8 +168,6 @@ function _initGlobales() {
     Almacenamiento.configurarNotificaciones({ mostrarToast });
     RecordatorioPush.configurarNotificaciones({ mostrarToast });
 
-    GestorModales.registrarAccionVolver('modal-gist', cerrarModalGist);
-    GestorModales.registrarAccionVolver('modal-gist-merge', gistMergeCancelar);
     GestorModales.registrarAccionVolver('modal-config', cerrarConfig);
     GestorModales.registrarAccionVolver('modal-selector-perfiles', cerrarSelectorPerfiles);
     GestorModales.registrarAccionVolver('modal-editar', cerrarEdicion);
@@ -167,6 +178,7 @@ function _initGlobales() {
     GestorModales.registrarAccionVolver('modal-reporte-secciones', cerrarModalReporteSecciones);
     GestorModales.registrarAccionVolver('modal-ayuda', cerrarModalAyuda);
     GestorModales.registrarAccionVolver('modal-historial-dias', cerrarModalHistorialDias);
+    GestorModales.registrarAccionVolver('modal-verificar-feriados', VerificarFeriados.cerrarModalVerificarFeriados);
     GestorModales.registrarAccionVolver('modal-notificaciones', cerrarModalNotificaciones);
     GestorModales.registrarAccionVolver('modal-editar-tramo-dias', cerrarEditorTramoDias);
 }
@@ -206,7 +218,7 @@ function _initListenersFormulario() {
         }
     });
 
-    ['gist-rango-desde', 'gist-rango-hasta'].forEach(id => {
+    ['sync-rango-desde', 'sync-rango-hasta'].forEach(id => {
         const el = $(id);
         if (el) el.addEventListener('input', formatearInput);
     });
@@ -277,6 +289,7 @@ function _initDatosYConfig(config) {
     actualizarEstadoBotonNotificaciones();
     actualizarSelectPushAnticipacion();
     aplicarVisibilidadCards();
+    Atajos.renderizar(false);
     aplicarOrdenCards(obtenerOrdenCards());
     iniciarDragOrdenCards();
     iniciarDragTarjetas();
@@ -292,6 +305,8 @@ function _initDatosYConfig(config) {
 
 function _restaurarEstadoVisual(config) {
     GestorTemas.aplicarTema(config.tema);
+    GestorTemas.migrarEnfasisLegado(Object.keys(GestorPerfiles.obtenerTodosPerfiles()));
+    GestorTemas.aplicarEnfasis(GestorTemas.enfasisGuardado());
     Movimiento.init();
     EstiloCalendario.init();
     PosicionHeader.init();
@@ -329,17 +344,6 @@ function _restaurarEstadoVisual(config) {
         }
     } catch (e) {
         console.warn('Error restaurando estado visual:', e);
-    }
-}
-
-function _initAutoSync() {
-    const _tieneCredenciales = SincronizacionGist.getToken() && SincronizacionGist.esGistIdValido(SincronizacionGist.getGistId());
-    if (!_tieneCredenciales) return;
-    const estado = SincronizacionGist.getAutoSync();
-    if (estado === 1 && SincronizacionGist.dentroDelRangoHorario() && !SincronizacionGist.superaLimite('bajar')) {
-        setTimeout(async () => { await gistBajar(true); SincronizacionGist.marcarSync('bajar'); }, 2000);
-    } else if (estado === 2 && SincronizacionGist.dentroDelRangoHorario() && !SincronizacionGist.superaLimite('subir')) {
-        setTimeout(async () => { await gistSubir(); SincronizacionGist.marcarSync('subir'); }, 2000);
     }
 }
 
@@ -453,10 +457,12 @@ async function init() {
     _suscribirCambiosPermisoNotificaciones();
     actualizarUI(null, false, false, true, true);
     Calendario.animarEntradaInicial();
+    Calendario.destellarHoyAlCargar();
     _iniciarCicloStats();
     actualizarBotonesHistorico();
 
     const hoy = TiempoUtils.obtenerFechaHoy();
+    llamarAtencionFicharAlCargar($('btn-agregar'), EstadoApp.registros().find(r => r.fecha === hoy));
     const hoyEsLaborable = DiasHabiles.esDiaLaboral(hoy);
     if (EstadoApp.vistaActual() === 'semana' && hoyEsLaborable) {
         setTimerAutoVista(setTimeout(() => {
@@ -467,7 +473,7 @@ async function init() {
         }, 2500));
     }
 
-    _initAutoSync();
+    CentroRespaldo.iniciarAutomatica(DEMORA_ARRANQUE_MS.AUTO_SYNC);
     _iniciarRelojUI();
     _initListenerVisibility();
 

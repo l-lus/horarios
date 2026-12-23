@@ -1,7 +1,7 @@
 import { Preferencias } from '../core/preferencias.js';
 import { EstiloTarjeta, ESTILOS_TARJETA, DISPOSICIONES_LINEA, MOSAICOS_LINEA, DISPOSICIONES_ANILLO } from '../core/estilo-tarjeta.js';
-import { STORAGE_KEYS, CARDS, DESDE_SIEMPRE, FONDO_CARD_POR_DEFECTO } from '../core/constantes.js';
-import { EstiloCalendario, ESTILOS_CALENDARIO } from '../core/estilo-calendario.js';
+import { STORAGE_KEYS, CARDS, DESDE_SIEMPRE, FONDO_CARD_POR_DEFECTO, ENFASIS_IDS } from '../core/constantes.js';
+import { EstiloCalendario, ESTILOS_CALENDARIO, ESTILOS_CALENDARIO_ANTERIORES, esVarianteValida } from '../core/estilo-calendario.js';
 import { PosicionHeader, posicionesPermitidas } from '../core/posicion-header.js';
 import { FONDOS_SVG } from '../data/fondos.js';
 import { Movimiento } from '../core/movimiento.js';
@@ -12,9 +12,12 @@ import { Cambios } from './cambios.js';
 import { TiposRegistro } from './tipos-registro.js';
 import { SeguridadYUtils as S } from '../core/seguridad.js';
 import { EstadoApp as D } from './estado-app.js';
-import { normalizarOrdenCards, leerLayout, columnasDesdeOrden, tamanosDeColumnas, esTamanosColumnasValidos } from './orden-cards.js';
+import { ATAJOS_POR_DEFECTO, MAX_ATAJOS } from './atajos.js';
+import { normalizarOrdenCards, leerLayout, columnasDesdeOrden, tamanosDeColumnas, esTamanosColumnasValidos, sumarTarjetasNuevas } from './orden-cards.js';
 import { DiasHabiles } from './dias-habiles.js';
 import { Objetivos } from './objetivos.js';
+import { RespaldoCifrado } from './respaldo-cifrado.js';
+import { FraseCifrado } from './frase-cifrado.js';
 
 // ====================================================================
 //           IMPORT / EXPORT & BACKUP NORMALIZATION MODULE
@@ -38,7 +41,28 @@ const _orden3Actual = () => leerLayout(3, _leer).orden;
 const _tamanosActuales = (modo) => { const { orden, tamanos } = leerLayout(modo, _leer); return tamanosDeColumnas(columnasDesdeOrden(orden, tamanos)); };
 const _columnasActuales = () => _tamanosActuales(2);
 const _columnas3Actuales = () => _tamanosActuales(3);
+// Un respaldo de antes de una tarjeta nueva (ej. atajos) trae tamaños sin ella: se le suma a su columna, como al leer el diseño guardado
+const _tamanosConNuevas = (ordenRespaldo, tamanos) => _esListaDeIds(ordenRespaldo) ? sumarTarjetasNuevas(ordenRespaldo, normalizarOrdenCards(ordenRespaldo), tamanos) : tamanos;
 const _visiblesActuales = () => Object.fromEntries(CARDS.map(c => [c, Almacenamiento.getBoolean(STORAGE_KEYS.CARD_VISIBLE(c), true, true)]));
+
+function _atajosActuales() {
+    const guardado = Almacenamiento.getObject(STORAGE_KEYS.ATAJOS, null, true);
+    return Array.isArray(guardado) ? guardado.filter(id => typeof id === 'string') : [...ATAJOS_POR_DEFECTO];
+}
+const _atajosSaneados = (lista) => [...new Set(lista)].slice(0, MAX_ATAJOS);
+
+/** Un campo del respaldo por familia de estilos del calendario: la variante elegida en ella. */
+function _variantesCalendario() {
+    const familias = [['aro', STORAGE_KEYS.ESTILO_CALENDARIO_VARIANTE_ARO, 'variante del calendario (Redondeado, Cuadrado y Cápsula)'],
+        ['minimo', STORAGE_KEYS.ESTILO_CALENDARIO_VARIANTE_MINIMO, 'variante del calendario (Mínimo)']];
+    return familias.map(([familia, clave, etiqueta]) => ({
+        clave,
+        etiqueta,
+        esValido: (v) => esVarianteValida(familia, v),
+        actual: () => EstiloCalendario.variantes()[familia],
+        aplicar: (v) => EstiloCalendario.setVariante(familia, v),
+    }));
+}
 
 const _avisarHint = () => EventosApp.emit('config:hint-integrado');
 
@@ -116,10 +140,14 @@ const CONFIG_RESPALDO = [
     {
         clave: STORAGE_KEYS.ESTILO_CALENDARIO,
         etiqueta: 'estilo del calendario',
-        esValido: (v) => ESTILOS_CALENDARIO.some(e => e.id === v),
+        // un respaldo de antes trae uno de los estilos viejos (ej. 'aro-tinte'): se convierte a estilo + variante
+        esValido: (v) => ESTILOS_CALENDARIO.some(e => e.id === v) || (typeof v === 'string' && Object.hasOwn(ESTILOS_CALENDARIO_ANTERIORES, v)),
         actual: EstiloCalendario.actual,
+        distinto: (v) => (ESTILOS_CALENDARIO_ANTERIORES[v]?.[0] ?? v) !== EstiloCalendario.actual(),
         aplicar: (v) => EstiloCalendario.setEstilo(v),
     },
+    // la variante de cada familia de estilos (Redondeado/Cuadrado/Cápsula y Mínimo), como las subopciones del estilo de la tarjeta
+    ..._variantesCalendario(),
     {
         clave: STORAGE_KEYS.POSICION_HEADER,
         etiqueta: 'posición del encabezado (PC)',
@@ -145,6 +173,24 @@ const CONFIG_RESPALDO = [
         actual: () => Almacenamiento.getItem(STORAGE_KEYS.FONDO_CARD, FONDO_CARD_POR_DEFECTO, true),
         aplicar: (v) => { Almacenamiento.setItem(STORAGE_KEYS.FONDO_CARD, v, true); EventosApp.emit('config:fondo-card'); },
     },
+    // El énfasis de color también es del perfil
+    {
+        clave: STORAGE_KEYS.ENFASIS,
+        etiqueta: 'énfasis de color',
+        esValido: (v) => ENFASIS_IDS.includes(v),
+        actual: () => { const v = Almacenamiento.getItem(STORAGE_KEYS.ENFASIS, 'predeterminado', true); return ENFASIS_IDS.includes(v) ? v : 'predeterminado'; },
+        aplicar: (v) => { Almacenamiento.setItem(STORAGE_KEYS.ENFASIS, v, true); EventosApp.emit('config:enfasis'); },
+    },
+    // Los atajos también son del perfil. Sin lista guardada se ven (y se exportan) los de por defecto; los ids que esta versión no conoce
+    // se descartan al leerlos (ver ui/atajos.js)
+    {
+        clave: STORAGE_KEYS.ATAJOS,
+        etiqueta: 'atajos',
+        esValido: _esListaDeIds,
+        actual: _atajosActuales,
+        distinto: (v) => _atajosSaneados(v).join() !== _atajosActuales().join(),
+        aplicar: (v) => { Almacenamiento.setItem(STORAGE_KEYS.ATAJOS, _atajosSaneados(v), true); EventosApp.emit('config:atajos'); },
+    },
     // Un respaldo con orden pero sin columnas (versiones anteriores) usa el reparto por defecto: los tamaños viejos no corresponderían al orden nuevo
     _ordenDeTarjetas(STORAGE_KEYS.ORDEN_CARDS, 'orden de tarjetas', _ordenActual, (data) => {
         if (!Array.isArray(data[STORAGE_KEYS.COLUMNAS_CARDS])) Almacenamiento.removeItem(STORAGE_KEYS.COLUMNAS_CARDS, true);
@@ -159,8 +205,8 @@ const CONFIG_RESPALDO = [
         tarjetas: true,
         esValido: (v) => esTamanosColumnasValidos(v),
         actual: _columnasActuales,
-        distinto: (v) => v.join() !== _columnasActuales().join(),
-        aplicar: (v) => Almacenamiento.setItem(STORAGE_KEYS.COLUMNAS_CARDS, v, true),
+        distinto: (v, data) => _tamanosConNuevas(data[STORAGE_KEYS.ORDEN_CARDS], v).join() !== _columnasActuales().join(),
+        aplicar: (v, data) => Almacenamiento.setItem(STORAGE_KEYS.COLUMNAS_CARDS, _tamanosConNuevas(data[STORAGE_KEYS.ORDEN_CARDS], v), true),
     },
     {
         clave: STORAGE_KEYS.COLUMNAS_CARDS_3,
@@ -168,8 +214,8 @@ const CONFIG_RESPALDO = [
         tarjetas: true,
         esValido: (v) => esTamanosColumnasValidos(v),
         actual: _columnas3Actuales,
-        distinto: (v) => v.join() !== _columnas3Actuales().join(),
-        aplicar: (v) => Almacenamiento.setItem(STORAGE_KEYS.COLUMNAS_CARDS_3, v, true),
+        distinto: (v, data) => _tamanosConNuevas(data[STORAGE_KEYS.ORDEN_CARDS_3], v).join() !== _columnas3Actuales().join(),
+        aplicar: (v, data) => Almacenamiento.setItem(STORAGE_KEYS.COLUMNAS_CARDS_3, _tamanosConNuevas(data[STORAGE_KEYS.ORDEN_CARDS_3], v), true),
     },
     {
         clave: CLAVE_TARJETAS_VISIBLES,
@@ -234,7 +280,7 @@ function calcularCambiosConfigImport(data) {
     }
     CONFIG_RESPALDO.forEach(c => {
         const v = data[c.clave];
-        if (c.esValido(v) && (c.distinto ? c.distinto(v) : v !== c.actual())) cambios.push(c.etiqueta);
+        if (c.esValido(v) && (c.distinto ? c.distinto(v, data) : v !== c.actual())) cambios.push(c.etiqueta);
     });
     return cambios;
 }
@@ -307,13 +353,33 @@ async function armarRespaldo(registros, extra = {}) {
     };
 }
 
-async function exportarJSON() {
+/**
+ * El texto que se guarda o se sube de un respaldo: con una frase, el sobre cifrado; sin frase, el JSON en claro de siempre.
+ * @param {object} data respaldo ya armado (armarRespaldo)
+ * @param {string} [frase] vacía = sin cifrar
+ * @param {{ sal?: string | null }} [opciones] la sal del sobre anterior del mismo destino (un Gist), para reutilizarla
+ * @returns {Promise<{ texto: string, cifrado: boolean } | { error: string }>}
+ */
+async function textoRespaldo(data, frase = '', { sal = null } = {}) {
+    if (!frase) return { texto: JSON.stringify(data, null, 2), cifrado: false };
+    const sellado = await RespaldoCifrado.sellar(data, frase, { sal });
+    if ('error' in sellado) return { error: sellado.error };
+    return { texto: sellado.texto, cifrado: true };
+}
+
+/** Nombre del archivo de un respaldo: los cifrados terminan en `.cifrado.json` para reconocerlos a simple vista. */
+const nombreArchivoRespaldo = (base, cifrado) => `${base}${cifrado ? '.cifrado' : ''}.json`;
+
+/** @param {string} [frase] con una frase el archivo sale cifrado */
+async function exportarJSON(frase = '') {
     const data = await armarRespaldo(D.registros());
     try {
+        const salida = await textoRespaldo(data, frase);
+        if ('error' in salida) { D._notify().mostrarToast(salida.error, 'error'); return; }
         const nombreSafe = D._notify().obtenerNombrePerfilSafe();
         const fechaHoy = TiempoUtils.fechaLocalISOFull().slice(0, 10);
-        D._notify().descargarJSON(data, `Horarios_${nombreSafe}_${fechaHoy}.json`);
-        D._notify().mostrarToast('Datos exportados', 'success');
+        D._notify().descargarArchivo(salida.texto, nombreArchivoRespaldo(`Horarios_${nombreSafe}_${fechaHoy}`, salida.cifrado), 'application/json');
+        D._notify().mostrarToast(salida.cifrado ? 'Datos exportados (archivo cifrado)' : 'Datos exportados', 'success');
         D._notify().cerrarTodosModales();
     } catch (e) {
         console.error(e);
@@ -323,7 +389,7 @@ async function exportarJSON() {
 
 // Claves que puede traer un respaldo (archivo local o Gist): cualquier otra se considera sospechosa
 const CLAVES_RAIZ_RESPALDO = ['registros', STORAGE_KEYS.DIAS_HABILES, STORAGE_KEYS.HORAS_DIARIAS, STORAGE_KEYS.HISTORIAL_DIAS_HABILES, ...CONFIG_RESPALDO.map(c => c.clave), 'fecha', 'version', 'hash', 'timestamp', 'rangoExportado'];
-const _NOMBRE_ORIGEN = { archivo: 'archivo', gist: 'Gist' };
+const _NOMBRE_ORIGEN = { archivo: 'archivo', gist: 'Gist', drive: 'respaldo de Drive' };
 
 /** Chequeo estructural de un respaldo ya parseado. Devuelve el mensaje de error o null si es válido. */
 function errorEstructuraRespaldo(data, nombre = 'archivo') {
@@ -348,8 +414,8 @@ async function _confirmarIntegridad(data, nombre) {
 
 /**
  * Valida un respaldo (estructura, versión e integridad, con confirmación del usuario si hace falta) y devuelve
- * { registros } con los registros normalizados, o { error } si no se puede usar (ya se avisó al usuario). Mismo camino para archivo y Gist.
- * @param {'archivo'|'gist'} [origen]
+ * { registros } con los registros normalizados, o { error } si no se puede usar (ya se avisó al usuario). Mismo camino para archivo, Gist y Drive.
+ * @param {'archivo'|'gist'|'drive'} [origen]
  */
 async function prepararRespaldo(data, origen = 'archivo') {
     const notify = D._notify();
@@ -434,6 +500,35 @@ async function restaurarRespaldo(data, importados, modo, opciones = {}) {
     return { ok: await _guardarRegistrosImportados(importados, mensaje, `reemplazar ${etiqueta}`, cerrarImportar) };
 }
 
+/**
+ * Texto de un archivo → respaldo. Un archivo en claro se lee como siempre; uno cifrado se abre con la frase guardada y, si falta
+ * o no lo abre, con la que se pide. La pedida vale solo para ese archivo, salvo que se active «Recordar en este navegador»: ahí pasa a
+ * ser la de la app (viene activado si no había ninguna, para no reemplazar sin querer la guardada). Devuelve null si no se pudo o se canceló (ya se avisó).
+ * @param {string} contenido
+ */
+async function _abrirArchivo(contenido) {
+    const notify = D._notify();
+    const habiaFrase = FraseCifrado.disponible();
+    let frase = habiaFrase ? FraseCifrado.actual() : '';
+    const detalle = habiaFrase ? 'Reemplaza la frase guardada. Sin activar, se usa solo para este archivo.' : 'Sin activar, la frase se usa solo para este archivo.';
+    /** @type {{ frase: string, recordar: boolean } | null} */
+    let pedida = null;
+    for (;;) {
+        const abierto = await RespaldoCifrado.abrir(contenido, frase);
+        if ('datos' in abierto) {
+            if (abierto.cifrado && pedida?.recordar && !FraseCifrado.adoptar(pedida.frase, true)) notify.mostrarToast('No se pudo guardar la frase en este navegador', 'warning');
+            return abierto.datos;
+        }
+        if (abierto.codigo === 'formato') { notify.mostrarToast('Archivo JSON mal formado o que no es un respaldo', 'error'); return null; }
+        const motivo = abierto.codigo === 'sin-frase' ? 'Este archivo está cifrado. Escribí la frase con la que se exportó.'
+            : abierto.codigo === 'frase' ? abierto.error
+                : 'La frase no abre este archivo (o el archivo fue alterado). Probá con otra.';
+        pedida = await notify.pedirFrase(motivo, { recordar: pedida?.recordar ?? !habiaFrase, detalle });
+        if (pedida === null) return null;
+        frase = pedida.frase;
+    }
+}
+
 /** @param {File|undefined} file archivo elegido por el usuario (lo obtiene la UI del input) */
 function importarDatos(file, modo = 'replace') {
     if (!file) { D._notify().mostrarToast('Seleccioná un archivo primero', 'error'); return; }
@@ -448,7 +543,8 @@ function importarDatos(file, modo = 'replace') {
             if (!contenido || contenido.trim().length === 0) { D._notify().mostrarToast('Archivo vacío', 'error'); return; }
             if (contenido.length > S.SECURITY_LIMITS.MAX_JSON_SIZE) { D._notify().mostrarToast('Contenido del archivo demasiado grande', 'error'); return; }
 
-            const data = JSON.parse(contenido, S.reviverJSONSeguro);
+            const data = await _abrirArchivo(contenido);
+            if (!data) return;
             const preparado = await prepararRespaldo(data, 'archivo');
             if ('error' in preparado) return;
             await restaurarRespaldo(data, preparado.registros, modo === 'merge' ? 'merge' : 'replace');
@@ -482,6 +578,8 @@ export const ImportarExportar = {
     normalizarRegistrosImportados,
     armarRespaldo,
     exportarJSON,
+    textoRespaldo,
+    nombreArchivoRespaldo,
     errorEstructuraRespaldo,
     prepararRespaldo,
     calcularDiferencias,

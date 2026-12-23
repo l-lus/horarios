@@ -1,20 +1,16 @@
 const CACHE_PREFIX = 'horarios-';
-const CACHE_NAME = `${CACHE_PREFIX}v261110.2132-cache`;
+const CACHE_NAME = `${CACHE_PREFIX}v261223.1905-cache`;
 const urlsToCache = [
   './',
   './index.html',
-  './assets/manifest.json',
-  './assets/icons/icon.svg',
-  './assets/icons/icon-192.png',
-  './assets/icons/badge-96.png',
-  './assets/fonts/inter-latin.woff2',
-  './assets/styles/tokens.css',
-  './assets/styles/base.css',
-  './assets/styles/tarjetas-vistas.css',
-  './assets/styles/modales-funciones.css',
-  './assets/styles/responsivo-movimiento.css',
+  './oauth-callback.html',
+  './privacidad.html',
+  './assets/privacidad.css',
   './src/core/almacenamiento.js',
   './src/core/busqueda-texto.js',
+  './src/core/catalogo.js',
+  './src/core/cifrado.js',
+  './src/core/codificacion.js',
   './src/core/constantes.js',
   './src/core/dom.js',
   './src/core/estilo-calendario.js',
@@ -27,15 +23,21 @@ const urlsToCache = [
   './src/core/preferencias.js',
   './src/core/recarga.js',
   './src/core/resumen-tarjeta.js',
+  './src/core/secretos.js',
   './src/core/seguridad.js',
+  './src/core/servicios.js',
   './src/core/tema-inicial.js',
   './src/core/tiempo-utils.js',
   './src/data/feriados.js',
   './src/data/fondos.js',
   './src/main.js',
+  './src/oauth-callback.js',
+  './src/services/atajos.js',
   './src/services/aviso-jornada.js',
   './src/services/cambios.js',
   './src/services/compensatorios.js',
+  './src/services/config-sync.js',
+  './src/services/destino-respaldo.js',
   './src/services/dias-habiles.js',
   './src/services/edicion-grupo.js',
   './src/services/edicion-registro.js',
@@ -44,39 +46,53 @@ const urlsToCache = [
   './src/services/estado-tarjeta.js',
   './src/services/feriados-ar.js',
   './src/services/filtros.js',
+  './src/services/frase-cifrado.js',
   './src/services/gestion-datos.js',
   './src/services/gestor-historial.js',
   './src/services/gestor-perfiles.js',
   './src/services/importar-exportar.js',
   './src/services/jornada.js',
+  './src/services/oauth-pkce.js',
   './src/services/objetivos.js',
   './src/services/operaciones-lote.js',
   './src/services/orden-cards.js',
   './src/services/recordatorio-push.js',
+  './src/services/respaldo-cifrado.js',
   './src/services/saldo-semanal.js',
+  './src/services/sincronizacion-drive.js',
   './src/services/sincronizacion-gist.js',
   './src/services/tiempo-fuera.js',
   './src/services/tipos-registro.js',
+  './src/services/worker-cliente.js',
+  './src/ui/acciones-ui.js',
   './src/ui/animaciones.js',
   './src/ui/arrastre.js',
+  './src/ui/atajos.js',
   './src/ui/aviso-actualizacion.js',
   './src/ui/aviso-push.js',
   './src/ui/ayuda-buscador.js',
   './src/ui/barra-hitos.js',
-  './src/ui/base.js',
   './src/ui/bienvenida-modal.js',
   './src/ui/boton-fichar.js',
   './src/ui/calendario-popups.js',
   './src/ui/calendario.js',
+  './src/ui/campo-frase.js',
+  './src/ui/centro-respaldo.js',
   './src/ui/configuracion.js',
+  './src/ui/controles.js',
+  './src/ui/descarga.js',
+  './src/ui/drive-respaldo.js',
+  './src/ui/drive-sync.js',
   './src/ui/estadisticas.js',
   './src/ui/foco-hitos.js',
   './src/ui/formularios.js',
+  './src/ui/frase-modal.js',
   './src/ui/gestor-modales.js',
   './src/ui/gestor-temas.js',
   './src/ui/gestos.js',
   './src/ui/gist-respaldo.js',
   './src/ui/gist-resumen-merge.js',
+  './src/ui/gist-sync.js',
   './src/ui/header-posicion.js',
   './src/ui/historial-dias.js',
   './src/ui/historico-edicion.js',
@@ -89,12 +105,19 @@ const urlsToCache = [
   './src/ui/orden-tarjetas.js',
   './src/ui/orquestador.js',
   './src/ui/perfiles.js',
+  './src/ui/personalizacion.js',
   './src/ui/popups.js',
   './src/ui/recarga-gesto.js',
   './src/ui/reportes.js',
   './src/ui/respaldo-local.js',
   './src/ui/scroll.js',
+  './src/ui/sync-automatizacion.js',
+  './src/ui/sync-nube.js',
   './src/ui/tarjeta-ciclo-stats.js',
+  './src/ui/tarjeta-estilos-anillo.js',
+  './src/ui/tarjeta-estilos-filas.js',
+  './src/ui/tarjeta-estilos-linea.js',
+  './src/ui/tarjeta-estilos-piezas.js',
   './src/ui/tarjeta-estilos.js',
   './src/ui/tarjeta-fichaje-vista.js',
   './src/ui/tarjeta-fichaje.js',
@@ -103,7 +126,19 @@ const urlsToCache = [
   './src/ui/tarjeta-tiempo-fuera.js',
   './src/ui/toast.js',
   './src/ui/transicion-layout.js',
+  './src/ui/verificar-feriados.js',
   './src/ui/vista-previa.js',
+  './assets/manifest.json',
+  './assets/icons/icon.svg',
+  './assets/icons/icon-192.png',
+  './assets/icons/badge-96.png',
+  './assets/fonts/inter-latin.woff2',
+  './assets/styles/tokens.css',
+  './assets/styles/base.css',
+  './assets/styles/tarjetas-vistas.css',
+  './assets/styles/tarjeta-estilos.css',
+  './assets/styles/modales-funciones.css',
+  './assets/styles/responsivo-movimiento.css',
 ];
 
 // Avisa a las pestañas abiertas cómo va la descarga de la versión nueva (la página muestra el aviso con barra de progreso)
@@ -113,10 +148,13 @@ function avisarAClientes(mensaje) {
     .catch(() => { });
 }
 
-// Instalación: descarga todos los archivos en paralelo (sin usar la caché HTTP) e informa el avance.
-// Es todo o nada: si falla uno, la instalación falla y se conserva la versión anterior.
-self.addEventListener('install', event => {
-  event.waitUntil((async () => {
+// Descarga todos los archivos de esta versión en paralelo (sin usar la caché HTTP), informa el avance y, al terminar, toma el control.
+// Es todo o nada: si falla uno, este worker queda en espera sin activarse y se conserva la versión anterior.
+// Una sola descarga a la vez: los pedidos repetidos se suman a la que está en curso; si falla, se puede volver a pedir.
+let descargaEnCurso = null;
+function descargarVersion() {
+  if (descargaEnCurso) return descargaEnCurso;
+  descargaEnCurso = (async () => {
     const cache = await caches.open(CACHE_NAME);
     const total = urlsToCache.length;
     let descargados = 0;
@@ -137,12 +175,23 @@ self.addEventListener('install', event => {
         informar();
       }));
     } catch (err) {
-      console.error('CRÍTICO: Falló la carga de archivos en el install:', err);
+      console.error('CRÍTICO: Falló la descarga de archivos de la versión nueva:', err);
       await avisarAClientes({ tipo: 'sw-error', version: CACHE_NAME });
       throw err;
     }
     await self.skipWaiting();
-  })());
+  })();
+  descargaEnCurso.catch(() => { descargaEnCurso = null; });
+  return descargaEnCurso;
+}
+
+// Instalación: termina enseguida y la descarga corre DESPUÉS del evento, no dentro de él.
+// Chromium (Chrome, Brave, Edge) limita a 3 los pedidos simultáneos de un worker mientras está instalándose: con ~100 archivos
+// la descarga dentro del install tardaba varios segundos en el celular; fuera del evento van todos en paralelo.
+// El worker arranca la descarga por su cuenta (sirve también para páginas abiertas con código anterior, que no la piden)
+// y la página la pide además con 'sw-descargar' (ver el manejador de 'message'), lo que la mantiene viva y permite reintentar.
+self.addEventListener('install', () => {
+  setTimeout(() => { descargarVersion().catch(() => { }); }, 0);
 });
 
 // Activación — limpieza de cachés viejas
@@ -170,6 +219,8 @@ self.addEventListener('fetch', event => {
   if (!url.pathname.startsWith(self.registration.scope.replace(location.origin, ''))) return;
 
   const matchOpts = { cacheName: CACHE_NAME, ignoreSearch: true };
+  // La vuelta de Google trae el code en la query: esa respuesta nunca se guarda (si el precache no terminó, no hay copia sin query)
+  const guardable = !(url.pathname.endsWith('/oauth-callback.html') && url.search);
 
   event.respondWith(
     caches.match(event.request, matchOpts)
@@ -181,7 +232,8 @@ self.addEventListener('fetch', event => {
             if (
               !networkResponse ||
               networkResponse.status !== 200 ||
-              networkResponse.type !== 'basic'
+              networkResponse.type !== 'basic' ||
+              !guardable
             ) {
               return networkResponse;
             }
@@ -227,10 +279,18 @@ self.addEventListener('push', event => {
   event.waitUntil(mostrarRecordatorio(data));
 });
 
-// Notificación de prueba pedida desde Ajustes → Notificaciones. Se muestra con una demora
-// (máx. 60 s) para poder cerrar la app antes y comprobar qué abre el click.
+// Mensajes de la página:
+// - 'sw-descargar': la página vio este worker ya instalado (en espera) y pide la descarga de la versión; si quedó a medias
+//   o falló en una apertura anterior, se reintenta acá.
+// - 'notificacion-prueba': pedida desde Ajustes → Notificaciones. Se muestra con una demora (máx. 60 s) para poder cerrar
+//   la app antes y comprobar qué abre el click.
 self.addEventListener('message', event => {
-  if (!event.data || event.data.tipo !== 'notificacion-prueba') return;
+  if (!event.data) return;
+  if (event.data.tipo === 'sw-descargar') {
+    event.waitUntil(descargarVersion().catch(() => { }));
+    return;
+  }
+  if (event.data.tipo !== 'notificacion-prueba') return;
   const demora = Math.min(Math.max(Number(event.data.demoraMs) || 0, 0), 60000);
   event.waitUntil(
     new Promise(resolve => setTimeout(resolve, demora))

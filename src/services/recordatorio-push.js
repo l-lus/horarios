@@ -1,17 +1,18 @@
+import { base64UrlABytes, hexAleatorio, uuidAleatorio } from '../core/codificacion.js';
 import { Preferencias } from '../core/preferencias.js';
 import { STORAGE_KEYS, TOAST_MS } from '../core/constantes.js';
 import { TiempoUtils } from '../core/tiempo-utils.js';
 import { Almacenamiento } from '../core/almacenamiento.js';
+import { EventosApp } from '../core/eventos.js';
 import { GestorPerfiles } from './gestor-perfiles.js';
 import { TiposRegistro } from './tipos-registro.js';
 import { EstadoApp } from './estado-app.js';
+import { WorkerCliente } from './worker-cliente.js';
+import { SERVICIOS } from '../core/servicios.js';
 
 // ====================================================================
 // PUSH REMINDER MODULE — notification via Cloudflare
 // ====================================================================
-const WORKER_URL = 'https://horarios-push.lushibosca.workers.dev';
-const VAPID_PUBLIC_KEY = 'BMU-iLslFVrTxUKMHRUn8r_CtyCLX41ppVTUgdATAdPYE8ayJ0U_ew6d50CmvghkIdv34fGuXvf-KP5W62rs3ms';
-const APP_SECRET = '487e4c492604b653b56e9ba234cb9eda007fc149c66650e9'; // que mira bobo, anda paya
 const MARGEN_CRON_MS = 60 * 1000;
 const AVISO_FALLO_CADA_MS = 10 * 60 * 1000;
 const REINTENTOS_MAX = 3;
@@ -40,24 +41,7 @@ function _avisarFallo(accion, status) {
     notify.mostrarToast(mensaje, 'warning', TOAST_MS.AVISO, motivo);
 }
 
-function _headersWorker() {
-    return { 'Content-Type': 'application/json', 'X-App-Secret': APP_SECRET };
-}
-
-function _postWorker(path, payload, keepalive = false) {
-    return fetch(`${WORKER_URL}${path}`, {
-        method: 'POST',
-        headers: _headersWorker(),
-        body: JSON.stringify(payload),
-        keepalive: !!keepalive
-    });
-}
-
-function _urlBase64ToUint8Array(base64String) {
-    const padding = '='.repeat((4 - base64String.length % 4) % 4);
-    const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
-    return Uint8Array.from([...atob(base64)].map(c => c.charCodeAt(0)));
-}
+const _postWorker = WorkerCliente.post;
 
 let _idInstalacionFallback = null;
 
@@ -66,23 +50,15 @@ function _idInstalacion() {
     const existente = Almacenamiento.getItem(KEY, null);
     if (existente) return existente;
 
-    const nuevo = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const nuevo = uuidAleatorio();
     if (Almacenamiento.setItem(KEY, nuevo)) return nuevo;
-    if (!_idInstalacionFallback) {
-        _idInstalacionFallback = crypto.randomUUID
-            ? crypto.randomUUID()
-            : `sin-storage-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    }
+    if (!_idInstalacionFallback) _idInstalacionFallback = uuidAleatorio('sin-storage-');
     return _idInstalacionFallback;
 }
 
 let _ownerTokenFallback = null;
 
-function _generarOwnerToken() {
-    const bytes = new Uint8Array(32);
-    crypto.getRandomValues(bytes);
-    return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
-}
+const _generarOwnerToken = () => hexAleatorio(32);
 
 function _ownerToken() {
     const KEY = STORAGE_KEYS.PUSH_OWNER_TOKEN;
@@ -127,24 +103,17 @@ function setAnticipacionMin(minutos) {
     const seguro = Number.isFinite(n) ? Math.min(60, Math.max(0, n)) : 0;
     Almacenamiento.setItem(STORAGE_KEYS.PUSH_ANTICIPACION_MIN, seguro, true);
 }
-function getUsarBufferSemanal() {
-    return _getLegacyOPerfil(STORAGE_KEYS.PUSH_USAR_BUFFER_SEMANAL, false, v => v === 'true');
-}
-function setUsarBufferSemanal(valor) {
-    Almacenamiento.setItem(STORAGE_KEYS.PUSH_USAR_BUFFER_SEMANAL, !!valor, true);
-}
-function getBufferSoloUltimoDia() {
-    return _getLegacyOPerfil(STORAGE_KEYS.PUSH_BUFFER_SOLO_ULTIMO_DIA, false, v => v === 'true');
-}
-function setBufferSoloUltimoDia(valor) {
-    Almacenamiento.setItem(STORAGE_KEYS.PUSH_BUFFER_SOLO_ULTIMO_DIA, !!valor, true);
-}
-function getHabilitado() {
-    return _getLegacyOPerfil(STORAGE_KEYS.PUSH_HABILITADO, false, v => v === 'true');
-}
-function setHabilitado(valor) {
-    Almacenamiento.setItem(STORAGE_KEYS.PUSH_HABILITADO, !!valor, true);
-}
+// Los interruptores del aviso son preferencias por perfil (ver core/preferencias.js, que también migra el valor viejo de la instalación)
+const getUsarBufferSemanal = () => Preferencias.PUSH_USAR_BUFFER_SEMANAL.get();
+/** @param {any} valor */ const setUsarBufferSemanal = (valor) => Preferencias.PUSH_USAR_BUFFER_SEMANAL.set(!!valor);
+const getBufferSoloUltimoDia = () => Preferencias.PUSH_BUFFER_SOLO_ULTIMO_DIA.get();
+/** @param {any} valor */ const setBufferSoloUltimoDia = (valor) => Preferencias.PUSH_BUFFER_SOLO_ULTIMO_DIA.set(!!valor);
+const getHabilitado = () => Preferencias.PUSH_HABILITADO.get();
+/** Activa o desactiva el aviso de fin de jornada del perfil y avisa ('push:habilitado'; lo escucha la tarjeta de atajos). @param {any} valor */
+const setHabilitado = (valor) => {
+    Preferencias.PUSH_HABILITADO.set(!!valor);
+    EventosApp.emit('push:habilitado', { habilitado: !!valor });
+};
 const UMBRAL_REGISTROS_ACTIVACION = 15;
 const AVISOS_INICIALES = 3;
 function _soportaPush() {
@@ -195,6 +164,21 @@ function obtenerInfoActiva(perfilId) {
             ?? Almacenamiento.getObject(STORAGE_KEYS.PUSH_INFO_ACTIVA, null, false));
     return info && typeof info === 'object' && _infoVigente(info) ? info : null;
 }
+/**
+ * ¿La suscripción se creó con esta clave pública VAPID? Si las claves se rotaron (cuenta o Worker nuevos, o una privada filtrada), una
+ * suscripción atada a la clave anterior ya no sirve: el servicio de avisos rechaza los envíos firmados con la privada nueva, y eso pasa en
+ * el cron del Worker sin que la app se entere. Sin el dato (navegadores viejos que no lo exponen) se la da por buena, como antes.
+ * Ver docs/PROPUESTA-ROTACION-VAPID.md.
+ * @param {{ options?: { applicationServerKey?: ArrayBuffer | null } } | null} suscripcion
+ * @param {Uint8Array} claveActual
+ */
+function mismaClaveVapid(suscripcion, claveActual) {
+    const guardada = suscripcion?.options?.applicationServerKey;
+    if (!guardada) return true;
+    const bytes = new Uint8Array(guardada);
+    return bytes.length === claveActual.length && bytes.every((b, i) => b === claveActual[i]);
+}
+
 async function _asegurarSuscripcion() {
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) return null;
 
@@ -203,12 +187,16 @@ async function _asegurarSuscripcion() {
         if (permiso !== 'granted') return null;
 
         const reg = await navigator.serviceWorker.ready;
+        const clave = base64UrlABytes(SERVICIOS.worker.vapidPublica);
         const existente = await reg.pushManager.getSubscription();
-        if (existente) return existente;
+        if (existente && mismaClaveVapid(existente, clave)) return existente;
+        // Atada a otra clave: se da de baja (sin esto, subscribe() con otra clave lanza InvalidStateError) y se crea una con la actual.
+        // Así, si la rotación fue por una privada filtrada, la suscripción vieja deja de existir. Si la baja falla, subscribe() informa el error.
+        if (existente) await existente.unsubscribe().catch(() => false);
 
         return await reg.pushManager.subscribe({
             userVisibleOnly: true,
-            applicationServerKey: _urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+            applicationServerKey: clave
         });
     } catch (err) {
         console.error('No se pudo suscribir a push:', err);
@@ -402,8 +390,12 @@ async function enviarNotificacionPrueba(demoraMs = 10000) {
     return 'ok';
 }
 
-async function registrarUso() {
-    if (document.visibilityState !== 'visible' || navigator.onLine === false) return;
+/**
+ * Ping diario anónimo de uso. Lo que depende de la página (si está a la vista y si corre instalada) lo lee la UI.
+ * @param {{ visible: boolean, pwa: boolean }} contexto
+ */
+async function registrarUso({ visible, pwa }) {
+    if (!visible || navigator.onLine === false) return;
     if (!Preferencias.STATS_HABILITADO.get()) return;
     const KEY = STORAGE_KEYS.STATS_ULTIMO_PING;
     const ahora = Date.now();
@@ -411,13 +403,13 @@ async function registrarUso() {
     const id = _idEstadisticas();
     if (!id) return;
     Almacenamiento.setItem(KEY, String(ahora));
-    const pwa = window.matchMedia('(display-mode: standalone)').matches || /** @type {any} */ (window.navigator).standalone === true;
     try {
         await _postWorker('/api/hola', { id, modo: pwa ? 'pwa' : 'navegador', version: await _versionApp() });
     } catch { /* sin estadística esta vez, no afecta a la app */ }
 }
 
 export const RecordatorioPush = {
+    mismaClaveVapid,
     configurarNotificaciones,
     registrarUso,
     enviarNotificacionPrueba,

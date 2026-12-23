@@ -1,6 +1,6 @@
 import { Preferencias } from '../core/preferencias.js';
 import { STORAGE_KEYS } from '../core/constantes.js';
-import { $ } from '../core/dom.js';
+import { $, esPunteroFino, esEscritorio } from '../core/dom.js';
 import { TiempoUtils } from '../core/tiempo-utils.js';
 import { Movimiento } from '../core/movimiento.js';
 import { EventosApp } from '../core/eventos.js';
@@ -11,7 +11,6 @@ import { html, icono, montar } from '../core/html.js';
 import { Compensatorios } from '../services/compensatorios.js';
 import { EstadoApp } from '../services/estado-app.js';
 import { registrarSwipe } from './gestos.js';
-import { _crearPopupFlotante } from './popups.js';
 import { Animaciones } from './animaciones.js';
 import { CalendarioPopups } from './calendario-popups.js';
 import { DiasHabiles } from '../services/dias-habiles.js';
@@ -49,6 +48,19 @@ function _programarCierreSelector() {
     _timerCierreSelector = setTimeout(() => _cerrarSelectorMeses(), CIERRE_SELECTOR_INACTIVO_MS);
 }
 
+/** El selector de meses reemplaza a la grilla y a las flechas de navegación (todo con .hidden, sin estilos en línea). */
+function selectorMesesAbierto() {
+    const selector = $('calendario-selector-meses');
+    return !!selector && !selector.classList.contains('hidden');
+}
+
+/** @param {boolean} abierto @param {{ selector: HTMLElement | null, grid: HTMLElement | null, navBotones: HTMLElement | null }} els */
+function _mostrarSelectorMeses(abierto, { selector, grid, navBotones }) {
+    selector?.classList.toggle('hidden', !abierto);
+    grid?.classList.toggle('hidden', abierto);
+    navBotones?.classList.toggle('hidden', abierto);
+}
+
 /** @param {any} [idResaltar] */
 function _cerrarSelectorMeses(idResaltar = null) {
     _cancelarCierreSelector();
@@ -56,9 +68,7 @@ function _cerrarSelectorMeses(idResaltar = null) {
     const selector = $('calendario-selector-meses');
     const navBotones = $('calendario-nav-botones');
     _animarMutacion([selector, grid], () => {
-        selector.style.display = 'none';
-        navBotones.style.display = 'flex';
-        grid.style.display = 'grid';
+        _mostrarSelectorMeses(false, { selector, grid, navBotones });
         _renderizarCalendario(idResaltar);
     });
 }
@@ -69,7 +79,7 @@ function abrirSelectorMesesCalendario() {
     const navBotones = $('calendario-nav-botones');
     const titulo = $('calendario-titulo-mes');
 
-    if (selector.style.display !== 'none') { _cerrarSelectorMeses(); return; }
+    if (selectorMesesAbierto()) { _cerrarSelectorMeses(); return; }
 
     const mesesOrdenados = [...new Set(EstadoApp.registros().map(r => TiempoUtils.claveMes(r.fecha)))].sort().reverse();
     selector.replaceChildren();
@@ -93,8 +103,8 @@ function abrirSelectorMesesCalendario() {
             selector.appendChild(separador);
 
             meses.forEach(mesAnio => {
-                const [aStr, mesStr] = mesAnio.split('-');
-                const anio = parseInt(aStr), mes = parseInt(mesStr) - 1;
+                const { anio, mes: mesNum } = TiempoUtils.partesClaveMes(mesAnio);
+                const mes = mesNum - 1;
                 const btn = Object.assign(document.createElement('button'), {
                     className: 'btn-mes-calendario',
                     textContent: TiempoUtils.nombreMesCapitalizado(mesAnio)
@@ -108,10 +118,8 @@ function abrirSelectorMesesCalendario() {
 
     selector.style.height = grid.getBoundingClientRect().height + 'px';
     _animarMutacion([grid, selector], () => {
-        grid.style.display = 'none';
-        navBotones.style.display = 'none';
+        _mostrarSelectorMeses(true, { selector, grid, navBotones });
         montar(titulo, html`${icono('#icon-back')} Volver`);
-        selector.style.display = 'grid';
     });
     _selectorMesesAbiertoEn = Date.now();
     _programarCierreSelector();
@@ -142,7 +150,8 @@ function _crearCeldaDia({ fecha, dia, clase, esHoy, reg, esNuevo, conComentario,
         clases += ' nuevo-registro-animacion';
         cell.addEventListener('animationend', () => cell.classList.remove('nuevo-registro-animacion'), { once: true });
     }
-    if (reg) clases += ' cursor-pointer';
+    // con registro (y a la vista con los filtros): el estilo de los días se dibuja solo sobre estos (ver .con-registro en tarjetas-vistas.css)
+    if (reg) clases += ' con-registro cursor-pointer';
     if (conComentario) clases += ' tiene-comentario';
     cell.className = clases;
     cell.textContent = String(dia);
@@ -166,10 +175,9 @@ function _bandasSemanaActual(anio, mes, offsetInicio, diasDelMes) {
     const { inicio: semIni, fin: semFin } = TiempoUtils.obtenerSemanaRangoActual();
     const esLaborable = (f) => DiasHabiles.esDiaLaboral(f);
     const fechaDeDia = (d) => TiempoUtils.formatearFechaLocal(new Date(anio, mes, d));
-    const fechaStr = (y, m, d) => `${y}-${TiempoUtils._pad2(m + 1)}-${TiempoUtils._pad2(d)}`;
     const segmentosSemana = [];
     for (let d = 1; d <= diasDelMes; d++) {
-        const f = fechaStr(anio, mes, d);
+        const f = TiempoUtils.fechaISO(anio, mes, d);
         if (f < semIni || f > semFin || !esLaborable(f)) continue;
         const idx = offsetInicio + d - 1;
         const fila = 2 + Math.floor(idx / 7);
@@ -211,14 +219,13 @@ function _renderizarCalendario(idResaltar = null, asignacionesPrecalculadas = nu
     const anio = _calendarioMes ? _calendarioMes.anio : hoy.getFullYear();
     const mes = _calendarioMes ? _calendarioMes.mes : hoy.getMonth();
     if (titulo) titulo.textContent = `${TiempoUtils.nombreMesPorIndice(mes)} ${anio}`;
-    const fechaStr = (y, m, d) => `${y}-${TiempoUtils._pad2(m + 1)}-${TiempoUtils._pad2(d)}`;
     const registrosFiltrados = Filtros.obtenerRegistrosFiltrados();
     const todosLosRegistros = EstadoApp.registros();
     const regsPorFecha = Object.fromEntries(registrosFiltrados.map(r => [r.fecha, r]));
     const todosRegsPorFecha = Object.fromEntries(todosLosRegistros.map(r => [r.fecha, r]));
     const filtroActivo = registrosFiltrados.length !== todosLosRegistros.length;
     const asignacionesCompensatorio = asignacionesPrecalculadas || Compensatorios.calcularAsignacionesCompensatorio();
-    const claveMes = `${anio}-${TiempoUtils._pad2(mes + 1)}`;
+    const claveMes = TiempoUtils.claveMesDe(anio, mes);
     const notasDelMes = TiposRegistro.mapaNotasPorRegistro(todosLosRegistros.filter(r => r.fecha.startsWith(claveMes)));
     const claseDelDia = (fecha) => {
         const r = regsPorFecha[fecha];
@@ -252,7 +259,7 @@ function _renderizarCalendario(idResaltar = null, asignacionesPrecalculadas = nu
     }
 
     for (let dia = 1; dia <= ultimoDia.getDate(); dia++) {
-        const fecha = fechaStr(anio, mes, dia);
+        const fecha = TiempoUtils.fechaISO(anio, mes, dia);
         const clase = claseDelDia(fecha);
         const esHoy = anio === hoy.getFullYear() && mes === hoy.getMonth() && dia === hoy.getDate();
         const reg = regsPorFecha[fecha];
@@ -289,6 +296,9 @@ function _limpiarEntradaCalendario(grid) {
         .forEach(c => c.classList.remove('cal-entrada', 'cal-entrada-remate'));
 }
 
+/** Lo que dura la entrada inicial (0 si no se animó): el destello de «hoy» de la carga espera a que termine. */
+let _entradaInicialMs = 0;
+
 function animarEntradaInicial() {
     const grid = $('calendario-grid');
     if (!grid || Movimiento.reducido() || !grid.offsetParent || _estaColapsado(grid)) return;
@@ -306,11 +316,26 @@ function animarEntradaInicial() {
         celda.style.setProperty('--i', String(i));
         celda.classList.add('cal-entrada');
     });
-    grid.querySelector('.calendario-dia.hoy:not([data-reg-id])')?.classList.add('cal-entrada-remate');
+    // Hoy sin registro entra en su lugar de la secuencia (después de los días con registro que lo preceden), no al final
+    const hoy = /** @type {HTMLElement | null} */ (grid.querySelector('.calendario-dia.hoy:not([data-reg-id])'));
+    if (hoy) {
+        const antes = Array.from(celdas).filter(c => c.compareDocumentPosition(hoy) & Node.DOCUMENT_POSITION_FOLLOWING).length;
+        hoy.style.setProperty('--i', String(antes));
+        hoy.classList.add('cal-entrada-remate');
+    }
 
     const total = _durSiAnima('--dur-cal-espera') + celdas.length * paso
         + _durSiAnima('--dur-cal-entrada') + _durSiAnima('--dur-anim') + 100;
+    _entradaInicialMs = total;
     setTimeout(() => _limpiarEntradaCalendario(grid), total);
+}
+
+/** Al cargar, en escritorio y con el calendario a la vista: el mismo destello que el botón «Hoy», cuando termina la entrada. */
+function destellarHoyAlCargar() {
+    const grid = $('calendario-grid');
+    if (!esEscritorio()) return;
+    if (!grid || !grid.offsetParent || _estaColapsado(grid)) return;
+    setTimeout(_flashDiaHoyCalendario, _entradaInicialMs + 150);
 }
 
 let _vistaHistoricoCalendario = false;
@@ -342,11 +367,9 @@ function toggleVistaHistorico() {
     const selector = $('calendario-selector-meses');
     const grid = $('calendario-grid');
     const navBotones = $('calendario-nav-botones');
-    if (selector && !selector.classList.contains('hidden') && selector.style.display !== 'none') {
+    if (selectorMesesAbierto()) {
         _cancelarCierreSelector();
-        selector.style.display = 'none';
-        if (grid) grid.style.display = 'grid';
-        if (navBotones) navBotones.style.display = 'flex';
+        _mostrarSelectorMeses(false, { selector, grid, navBotones });
     }
 }
 
@@ -369,7 +392,7 @@ function navegarCalendario(delta) {
 
 function _flashDiaHoyCalendario() {
     const el = document.querySelector('#calendario-grid .calendario-dia.hoy');
-    _flashElemento(el, 'campo-flash');
+    _flashElemento(el, 'destello-hoy');
 }
 
 function irHoyCalendario() {
@@ -412,7 +435,7 @@ function _registrarRuedaCalendario(grid) {
     let timerReset = null;
 
     const dentroDeZona = (x, y) => zona && x >= zona.left && x <= zona.right && y >= zona.top && y <= zona.bottom;
-    const esPC = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    const esPC = esPunteroFino;
 
     contenedor.addEventListener('wheel', (e) => {
         if (e.ctrlKey || e.metaKey) return;   // zoom del navegador / atajos
@@ -483,10 +506,12 @@ export const Calendario = {
     bindEventos,
     _cerrarSelectorMeses,
     _selectorMesesProtegido,
+    selectorMesesAbierto,
     _activarVistaCalendarioHistorico,
     _renderizarCalendario,
     _dibujadoOtroDia: () => _fechaDibujado !== TiempoUtils.obtenerFechaHoy(),
     animarEntradaInicial,
+    destellarHoyAlCargar,
     toggleVistaHistorico,
     getVistaHistoricoCalendario: () => _vistaHistoricoCalendario,
     setVistaHistoricoCalendario: (v) => { _vistaHistoricoCalendario = v; }

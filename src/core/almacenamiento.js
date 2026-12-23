@@ -18,6 +18,8 @@ const BASES_POR_PERFIL_HORARIOS = [
     STORAGE_KEYS.IGNORAR_LOGICA_CUBIERTO,
     STORAGE_KEYS.IGNORAR_OBJETIVO_POR_REGISTRO,
     STORAGE_KEYS.FONDO_CARD,
+    STORAGE_KEYS.ENFASIS,
+    STORAGE_KEYS.ATAJOS,
     STORAGE_KEYS.ORDEN_CARDS,
     STORAGE_KEYS.ORDEN_CARDS_MOVIL,
     STORAGE_KEYS.COLUMNAS_CARDS,
@@ -112,7 +114,7 @@ function migrarClavesLegadas() {
         }
 
         const candidatas = new Set(CLAVES_ESTATICAS_HORARIOS);
-        ['subir', 'bajar'].forEach(t => candidatas.add(STORAGE_KEYS.GIST_LIMITE(t)));
+        ['subir', 'bajar'].forEach(t => candidatas.add(STORAGE_KEYS.SYNC_LIMITE(t)));
         CARDS.forEach(c => candidatas.add(STORAGE_KEYS.CARD_VISIBLE(c)));
         idsPerfiles.forEach(pid => {
             BASES_POR_PERFIL_HORARIOS.forEach(base => candidatas.add(`${base}_${pid}`));

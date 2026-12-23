@@ -1,32 +1,36 @@
 import { Preferencias } from '../core/preferencias.js';
-import { STORAGE_KEYS, CARDS, CORTES_LAYOUT } from '../core/constantes.js';
+import { STORAGE_KEYS, CARDS, CORTES_LAYOUT, TOAST_MS } from '../core/constantes.js';
 import { clavesDeLayout, leerLayout, columnasDesdeOrden, prepararColumnas, moverCard, tamanosDeColumnas } from '../services/orden-cards.js';
-import { $, alClic } from '../core/dom.js';
+import { $, alClic, esEscritorio } from '../core/dom.js';
 import { EventosApp } from '../core/eventos.js';
 import { Almacenamiento } from '../core/almacenamiento.js';
-import { UIBase } from './base.js';
+import { Controles } from './controles.js';
 import { uiAnimarReubicacion, uiArrastreLargo, REUBICACION_MS } from './arrastre.js';
 import { mostrarToast, _cerrarToastActual } from './toast.js';
 import { VistaPrevia, VENTANA_PERSONALIZAR_MS, AVISO_PERSONALIZAR_MS } from './vista-previa.js';
+import { vibrar } from './gestos.js';
 
 // ====================================================================
 // UI CARDS LAYOUT MODULE (visibilidad y orden de las tarjetas)
 // ====================================================================
-const { _crearToggleConfig, _setBtnActivo } = UIBase;
+const { crearToggleConfig, setBtnActivo } = Controles;
 
 const { toggle: togglePersistirTarjetas, actualizarEstado: actualizarEstadoBotonPersistir } =
-    _crearToggleConfig({
+    crearToggleConfig({
         getVal: () => Preferencias.PERSISTIR_TARJETAS.get(),
         setVal: (v) => Preferencias.PERSISTIR_TARJETAS.set(v),
         btnId: 'btn-toggle-persistir-tarjetas',
     });
 
 function toggleVisibilidadCard(cual) {
-    const key = STORAGE_KEYS.CARD_VISIBLE(cual);
-    const nuevo = !Almacenamiento.getBoolean(key, true, true);
-    Almacenamiento.setItem(key, nuevo, true);
-    aplicarVisibilidadCard(cual, nuevo);
-    _setBtnActivo('btn-toggle-card-' + cual, nuevo);
+    setVisibilidadCard(cual, !Almacenamiento.getBoolean(STORAGE_KEYS.CARD_VISIBLE(cual), true, true));
+}
+
+/** Muestra u oculta una tarjeta y lo guarda en el perfil (lo usan Tarjetas y posición y el selector de atajos). @param {string} cual @param {boolean} visible */
+function setVisibilidadCard(cual, visible) {
+    Almacenamiento.setItem(STORAGE_KEYS.CARD_VISIBLE(cual), visible, true);
+    aplicarVisibilidadCard(cual, visible);
+    setBtnActivo('btn-toggle-card-' + cual, visible);
     aplicarOrdenCards(obtenerOrdenCards());   // una columna sin tarjetas visibles deja de ocupar lugar
     EventosApp.emit('tarjetas:visibilidad');
 }
@@ -40,7 +44,7 @@ function aplicarVisibilidadCards() {
     CARDS.forEach(cual => {
         const visible = Almacenamiento.getBoolean(STORAGE_KEYS.CARD_VISIBLE(cual), true, true);
         aplicarVisibilidadCard(cual, visible);
-        _setBtnActivo('btn-toggle-card-' + cual, visible);
+        setBtnActivo('btn-toggle-card-' + cual, visible);
     });
     EventosApp.emit('tarjetas:visibilidad');
 }
@@ -49,7 +53,7 @@ function aplicarVisibilidadCards() {
 // Mientras no se haya ordenado en móvil, se parte del orden de escritorio.
 const _consultaEscritorio = window.matchMedia(CORTES_LAYOUT.ESCRITORIO);
 const _consultaAncha = window.matchMedia(CORTES_LAYOUT.ANCHO);   // 3 columnas desde 1400px (2 columnas entre 1024 y 1399: un rango más amplio que el de 1200, donde 3 columnas quedaban muy justas)
-const _esEscritorio = () => _consultaEscritorio.matches;
+const _esEscritorio = esEscritorio;
 // Cada cantidad de columnas (1 móvil, 2 y 3 en escritorio) tiene su propio orden y tamaños (ver clavesDeLayout / leerLayout en services/orden-cards.js)
 const _modo = () => (!_esEscritorio() ? 1 : _consultaAncha.matches ? 3 : 2);
 const _maxColumnas = () => _modo();
@@ -146,7 +150,6 @@ EventosApp.on('config:tarjetas', () => {
 _consultaEscritorio.addEventListener('change', () => aplicarOrdenCards(obtenerOrdenCards()));
 _consultaAncha.addEventListener('change', () => aplicarOrdenCards(obtenerOrdenCards()));
 
-
 function obtenerCardsVisibles() {
     const cards = [];
     _contenedores().forEach(columna => {
@@ -196,9 +199,9 @@ function evaluarNuevasColumnas(arrastrado, columnas, clientX, clientY) {
 }
 
 // Desde dónde se arrastra cada tarjeta: su encabezado
-// (la tarjeta de estado no tiene encabezado: se mantiene presionada la tarjeta entera)
-const _SELECTOR_ENCABEZADOS = '#stats-card, #card-registrar .card-registrar-header, #card-estadisticas .card-header-clickable, #card-historico .card-header-clickable';
-const _SELECTOR_CARDS = '#stats-card, #card-registrar, #card-estadisticas, #card-historico';
+// (la de estado y la de atajos no tienen encabezado: se mantiene presionada la tarjeta entera)
+const _SELECTOR_ENCABEZADOS = '#stats-card, #card-registrar .card-registrar-header, #card-estadisticas .card-header-clickable, #card-historico .card-header-clickable, #card-atajos';
+const _SELECTOR_CARDS = '#stats-card, #card-registrar, #card-estadisticas, #card-historico, #card-atajos';
 
 /**
  * Columnas nuevas al mover una tarjeta con Alt + flecha: arriba/abajo cambia de lugar dentro de la columna; izquierda/derecha pasa a la columna
@@ -234,10 +237,61 @@ function columnasTrasTecla(id, tecla) {
 /** Tarjetas con estilo propio: la de estado y Registros (su calendario). Valor: lo que se avisa en 'tarjeta:personalizar'. */
 const PERSONALIZABLES = { 'stats-card': 'estado', 'card-historico': 'calendario' };
 
+// --------------------------------------------------------------------
+// Ocultar una tarjeta sin pasar por Ajustes: arrastrándola hasta la franja "Soltá para ocultar", con Alt + Supr sobre su encabezado,
+// o desde el selector de atajos. Siempre con el mismo aviso, que dice cómo volver a mostrarla y que al tocarlo la muestra otra vez.
+// --------------------------------------------------------------------
+const NOMBRES_CARDS = { registrar: 'Fichar', estadisticas: 'Estadísticas', historico: 'Registros', atajos: 'Atajos' };
+/** La de estado no se oculta nunca (no está en CARDS). @param {string} cual */
+const _sePuedeOcultar = (cual) => CARDS.includes(cual);
+
+/** Oculta la tarjeta (las demás se reacomodan con la animación de reubicación) y avisa cómo volver a mostrarla. @param {string} cual */
+function ocultarConAviso(cual) {
+    if (!_sePuedeOcultar(cual)) return;
+    const cambiarVisibilidad = (visible) => uiAnimarReubicacion(() => obtenerCardsVisibles(), c => c.id, () => setVisibilidadCard(cual, visible));
+    cambiarVisibilidad(false);
+    mostrarToast(`Tarjeta «${NOMBRES_CARDS[cual] ?? cual}» oculta`, 'info', TOAST_MS.AVISO,
+        'para volver a mostrarla: Perfiles → Ajustes → Tarjetas y posición (tocá acá para deshacer)', () => cambiarVisibilidad(true));
+}
+
+const _franja = () => $('franja-ocultar');
+const _franjaVisible = () => !!_franja()?.classList.contains('visible');
+const _TOLERANCIA_FRANJA_PX = 12;   // un poco de margen alrededor: el dedo tapa lo que toca
+
+function _mostrarFranja(mostrar) {
+    _franja()?.classList.toggle('visible', mostrar);
+}
+
+/** ¿El puntero está sobre la franja (ya a la vista)? */
+function _sobreFranja(x, y) {
+    const franja = _franja();
+    if (!franja || !_franjaVisible()) return false;
+    const r = franja.getBoundingClientRect();
+    const t = _TOLERANCIA_FRANJA_PX;
+    return x >= r.left - t && x <= r.right + t && y >= r.top - t && y <= r.bottom + t;
+}
+
+/** Lo que la franja deja fijo al pie de la pantalla mientras está a la vista: ahí el arrastre no desplaza la página. */
+function _altoFranja() {
+    const franja = _franja();
+    if (!franja || !_franjaVisible()) return 0;
+    return Math.max(0, window.innerHeight - franja.getBoundingClientRect().top + _TOLERANCIA_FRANJA_PX);
+}
+
 function iniciarDragTarjetas() {
     let columnasInicial = null;
     let columnasEnCurso = null;
     let deslizandoHasta = 0;
+    let sobreFranja = false;
+
+    // Entrar o salir de la franja: la franja se resalta, la tarjeta se desvanece un poco más y el celular vibra al entrar
+    const marcarSobreFranja = (card, sobre) => {
+        if (sobre === sobreFranja) return;
+        sobreFranja = sobre;
+        _franja()?.classList.toggle('activa', sobre);
+        card?.classList.toggle('sobre-ocultar', sobre);
+        if (sobre) vibrar(15);
+    };
 
     // Dibuja las columnas nuevas con la animación de deslizamiento (las tarjetas ocultas viajan con su columna)
     const reubicar = (columnas, encima) => {
@@ -272,9 +326,18 @@ function iniciarDragTarjetas() {
             if (card.id in PERSONALIZABLES) mostrarToast('Soltá para personalizar', 'info', AVISO_PERSONALIZAR_MS);
             /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.animated-card')).forEach(c => c.style.animation = 'none');
         },
-        // en cuanto el dedo se mueve es una reubicación: el aviso de personalizar ya no corresponde
-        alPrimerMovimiento: () => _cerrarToastActual(),
+        // en cuanto el dedo se mueve es una reubicación: el aviso de personalizar ya no corresponde, y entra la franja para ocultarla
+        // (recién acá: mantener y soltar sin mover sigue abriendo la personalización sin que nada aparezca)
+        alPrimerMovimiento: (card) => {
+            _cerrarToastActual();
+            if (_sePuedeOcultar(_idDeCard(card))) _mostrarFranja(true);
+        },
+        margenInferior: _altoFranja,
         alMover: (e, card) => {
+            // sobre la franja las demás tarjetas no se reacomodan: soltar ahí oculta la que se arrastra
+            const sobre = _sobreFranja(e.clientX, e.clientY);
+            marcarSobreFranja(card, sobre);
+            if (sobre) return;
             if (performance.now() < deslizandoHasta || !columnasEnCurso) return;
             const nuevas = evaluarNuevasColumnas(card, columnasEnCurso, e.clientX, e.clientY);
             if (!nuevas) return;
@@ -284,8 +347,18 @@ function iniciarDragTarjetas() {
             }
         },
         alTerminar: (card, confirmar, { movido, duracion }) => {
+            const ocultar = confirmar && sobreFranja;
+            marcarSobreFranja(card, false);
+            _mostrarFranja(false);
             card.classList.remove('reordenando');
             document.body.classList.remove('tarjeta-arrastrando-activa');
+            if (ocultar) {
+                // Soltada en la franja: no se guarda ninguna reubicación (el orden vuelve al de antes de arrastrar) y la tarjeta se oculta
+                columnasInicial = null;
+                columnasEnCurso = null;
+                ocultarConAviso(_idDeCard(card));
+                return;
+            }
             const destino = confirmar ? columnasEnCurso : columnasInicial;
             if (destino) {
                 // Sin columnas que hayan quedado vacías, y guardando el diseño elegido
@@ -303,16 +376,26 @@ function iniciarDragTarjetas() {
             // mantener y soltar sin mover (y dentro de la ventana) = personalizar el estilo de la tarjeta
             if (confirmar && !movido && duracion <= VENTANA_PERSONALIZAR_MS && card.id in PERSONALIZABLES) {
                 _cerrarToastActual();
-                if (navigator.vibrate) { try { navigator.vibrate(20); } catch (_) { /* la vibración es opcional */ } }
+                vibrar(20);
                 EventosApp.emit('tarjeta:personalizar', { tarjeta: PERSONALIZABLES[/** @type {keyof typeof PERSONALIZABLES} */ (card.id)] });
             }
         }
     });
 
-    // Con teclado (Alt + flechas sobre el encabezado), ver columnasTrasTecla
+    // Con teclado (Alt + flechas sobre el encabezado), ver columnasTrasTecla; Alt + Supr la oculta
     const headers = /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll(_SELECTOR_ENCABEZADOS));
     headers.forEach(header => {
         header.addEventListener('keydown', (e) => {
+            if (e.altKey && e.key === 'Delete') {
+                const card = header.closest(_SELECTOR_CARDS);
+                if (!card || VistaPrevia.activa() || !_sePuedeOcultar(_idDeCard(card))) return;
+                e.preventDefault();
+                ocultarConAviso(_idDeCard(card));
+                // el foco estaba en la tarjeta que se ocultó: pasa al encabezado de la primera que sigue a la vista
+                /** @type {HTMLElement | undefined} */ (Array.from(document.querySelectorAll(_SELECTOR_ENCABEZADOS))
+                    .find(h => !h.closest('.hidden') && h.getClientRects().length > 0))?.focus();
+                return;
+            }
             if (!e.altKey || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
             if (VistaPrevia.activa()) return;   // idem: sin reubicar con teclado durante la vista previa
             const card = header.closest(_SELECTOR_CARDS);
@@ -325,7 +408,8 @@ function iniciarDragTarjetas() {
             reubicar(nuevas, card);
             _guardarColumnas(nuevas);
             columnasEnCurso = null;
-            header.focus();
+            // en la de atajos el foco estaba en uno de sus botones: se queda ahí
+            (header === card ? /** @type {HTMLElement} */ (e.target) : header).focus();
         });
     });
 }
@@ -358,7 +442,7 @@ function iniciarDragOrdenCards() {
         });
         document.body.appendChild(dragClone);
         draggingEl.classList.add('arrastrando');
-        if (navigator.vibrate) navigator.vibrate(30);
+        vibrar(30);
     }
 
     function moveDrag(clientY) {
@@ -436,10 +520,11 @@ function bindEventos() {
         'btn-toggle-card-registrar': () => toggleVisibilidadCard('registrar'),
         'btn-toggle-card-estadisticas': () => toggleVisibilidadCard('estadisticas'),
         'btn-toggle-card-historico': () => toggleVisibilidadCard('historico'),
+        'btn-toggle-card-atajos': () => toggleVisibilidadCard('atajos'),
     });
 }
 
 export const OrdenTarjetas = {
-    actualizarEstadoBotonPersistir, aplicarVisibilidadCards, obtenerOrdenCards, aplicarOrdenCards,
+    actualizarEstadoBotonPersistir, aplicarVisibilidadCards, setVisibilidadCard, ocultarConAviso, obtenerOrdenCards, aplicarOrdenCards,
     iniciarDragOrdenCards, iniciarDragTarjetas, bindEventos
 };

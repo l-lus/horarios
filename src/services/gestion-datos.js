@@ -15,6 +15,9 @@ import { Cambios } from './cambios.js';
 import { DiasHabiles } from './dias-habiles.js';
 import { Objetivos } from './objetivos.js';
 import { Jornada } from './jornada.js';
+import { FraseCifrado } from './frase-cifrado.js';
+import { SincronizacionGist } from './sincronizacion-gist.js';
+import { SincronizacionDrive } from './sincronizacion-drive.js';
 
 // ====================================================================
 // DATA MANAGEMENT MODULE
@@ -250,11 +253,42 @@ async function agregarRegistro() {
     await _crearNuevoRegistro(f, e, s, usaHoraActual, btn);
 }
 
+/**
+ * Lo que «Restablecer» puede olvidar además del perfil, si la persona lo pide: la frase de cifrado y las conexiones con GitHub y
+ * Google Drive. Son de toda la app (no del perfil), así que se ofrecen en una casilla aparte, desmarcada. null si no hay nada.
+ */
+function _credencialesGuardadas() {
+    const partes = [
+        FraseCifrado.actual() ? 'la frase de cifrado' : '',
+        SincronizacionGist.conectado() ? 'GitHub Gist' : '',
+        SincronizacionDrive.conectado() ? 'Google Drive' : ''
+    ].filter(Boolean);
+    if (!partes.length) return null;
+    const lista = partes.length === 1 ? partes[0] : `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}`;
+    const conFrase = !!FraseCifrado.actual();
+    return {
+        titulo: conFrase ? 'Borrar también los datos de cifrado y las conexiones' : 'Borrar también las conexiones',
+        detalle: `Se olvidan ${lista} para todos los perfiles y este perfil deja de apuntar a su respaldo.${conFrase ? ' Sin la frase no se pueden abrir los respaldos cifrados.' : ''} Los respaldos en la nube no se borran.`
+    };
+}
+
+/** Olvida la frase y las conexiones (Drive también revoca el permiso en Google; si no se puede, la cuenta igual se olvida acá). */
+async function _olvidarCredenciales() {
+    FraseCifrado.olvidar();
+    SincronizacionGist.olvidarToken();
+    if (SincronizacionDrive.conectado()) await SincronizacionDrive.desconectar();
+}
+
 async function borrarTodoHistorial() {
     const registros = EstadoApp.registros();
     const totalRegistros = registros.length;
-    const confirmar = await EstadoApp._notify().confirmarModal(`Esto restablecerá el perfil activo: se eliminarán ${TiempoUtils.contar(totalRegistros, 'registro')} y la configuración, incluida la apariencia de la app, volverá a los valores por defecto. Los demás perfiles conservan sus registros.`, 'Restablecer');
-    if (!confirmar) return;
+    const notify = EstadoApp._notify();
+    const texto = `Esto restablecerá el perfil activo: se eliminarán ${TiempoUtils.contar(totalRegistros, 'registro')} y la configuración, incluida la apariencia de la app, volverá a los valores por defecto. Los demás perfiles conservan sus registros.`;
+    const casilla = _credencialesGuardadas();
+    const { confirmado, marcada } = casilla
+        ? await notify.confirmarConCasilla(texto, 'Restablecer', '#icon-trash', { casilla })
+        : { confirmado: await notify.confirmarModal(texto, 'Restablecer'), marcada: false };
+    if (!confirmado) return;
 
     EstadoApp.setDiasHabiles([...DIAS_HABILES_DEFAULT]);
     EstadoApp.setHorasDiarias(HORAS_DIARIAS_DEFAULT);
@@ -264,14 +298,20 @@ async function borrarTodoHistorial() {
     RecordatorioPush.restablecer();
 
     TiempoFuera.descartar();
-    const keys = [STORAGE_KEYS.FONDO_CARD, STORAGE_KEYS.IGNORAR_TF, STORAGE_KEYS.IGNORAR_LOGICA_CUBIERTO, STORAGE_KEYS.IGNORAR_OBJETIVO_POR_REGISTRO, ...CARDS.map(STORAGE_KEYS.CARD_VISIBLE), STORAGE_KEYS.ORDEN_CARDS, STORAGE_KEYS.ORDEN_CARDS_MOVIL, STORAGE_KEYS.COLUMNAS_CARDS, STORAGE_KEYS.ORDEN_CARDS_3, STORAGE_KEYS.COLUMNAS_CARDS_3, STORAGE_KEYS.BIENVENIDA_VISTA, STORAGE_KEYS.FERIADOS_PROCESADOS];
+    const keys = [STORAGE_KEYS.FONDO_CARD, STORAGE_KEYS.ENFASIS, STORAGE_KEYS.ATAJOS, STORAGE_KEYS.IGNORAR_TF, STORAGE_KEYS.IGNORAR_LOGICA_CUBIERTO, STORAGE_KEYS.IGNORAR_OBJETIVO_POR_REGISTRO, ...CARDS.map(STORAGE_KEYS.CARD_VISIBLE), STORAGE_KEYS.ORDEN_CARDS, STORAGE_KEYS.ORDEN_CARDS_MOVIL, STORAGE_KEYS.COLUMNAS_CARDS, STORAGE_KEYS.ORDEN_CARDS_3, STORAGE_KEYS.COLUMNAS_CARDS_3, STORAGE_KEYS.BIENVENIDA_VISTA, STORAGE_KEYS.FERIADOS_PROCESADOS];
     keys.forEach(k => Almacenamiento.removeItem(k, true));
     CLAVES_AJUSTES_INSTALACION.forEach(k => Almacenamiento.removeItem(k));   // la apariencia no es de un perfil: vuelve a la de fábrica
+    Almacenamiento.removeItem(STORAGE_KEYS.CALENDARIO_ATRIBUTOS);   // y el primer pintado de la recarga también (ver EstiloCalendario)
 
     const perfil = GestorPerfiles.obtenerDatosPerfil();
-    if (perfil) GestorPerfiles.CAMPOS_SYNC_GIST.forEach(k => delete perfil[k]);
+    if (perfil) GestorPerfiles.CAMPOS_SYNC_RESTABLECER.forEach(k => delete perfil[k]);
+    // con la casilla, el perfil restablecido además se desvincula de su Gist y su archivo de Drive (se guarda junto con el resto: todo o nada).
+    // Si no, al volver a conectar seguiría apuntando al respaldo anterior, con la marca de cifrado de una frase que ya no está.
+    if (perfil && marcada) GestorPerfiles.CAMPOS_VINCULO_NUBE.forEach(k => delete perfil[k]);
 
-    if (await Cambios.confirmar(`restablecer perfil (${TiempoUtils.contar(totalRegistros, 'registro')})`)) Recarga.solicitar();
+    if (!(await Cambios.confirmar(`restablecer perfil (${TiempoUtils.contar(totalRegistros, 'registro')})`))) return;
+    if (marcada) await _olvidarCredenciales();
+    Recarga.solicitar();
 }
 
 function _aplicarEstadoHistorial(resultado, mensaje) {

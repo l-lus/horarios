@@ -1,4 +1,5 @@
 import { Movimiento } from '../core/movimiento.js';
+import { vibrar } from './gestos.js';
 
 // ====================================================================
 //              UI DRAG HELPERS (arrastre con pulsación larga y reubicación animada)
@@ -78,9 +79,10 @@ export function uiAnimarDesdePosiciones(obtener, clave, antes, { encima = null }
  * @param {Document|HTMLElement} raiz
  * @param {{ elegir: any, capturar?: (el: any) => any,
  *           alEmpezar?: (el: any, inicio: any) => void, alMover?: (e: any, el: any) => void, alPrimerMovimiento?: (el: any) => void,
- *           alTerminar?: (el: any, confirmar: any, info: { movido: boolean, duracion: number }) => void }} cfg
+ *           alTerminar?: (el: any, confirmar: any, info: { movido: boolean, duracion: number }) => void,
+ *           margenInferior?: () => number }} cfg  margenInferior: px fijos al pie de la pantalla (sin auto-scroll sobre ellos)
  */
-export function uiArrastreLargo(raiz, { elegir, capturar = (el) => el, alEmpezar = () => {}, alMover = () => {}, alPrimerMovimiento = () => {}, alTerminar = () => {} }) {
+export function uiArrastreLargo(raiz, { elegir, capturar = (el) => el, alEmpezar = () => {}, alMover = () => {}, alPrimerMovimiento = () => {}, alTerminar = () => {}, margenInferior = () => 0 }) {
     let timer = null;
     let arrastrando = false;
     let el = null;
@@ -145,10 +147,12 @@ export function uiArrastreLargo(raiz, { elegir, capturar = (el) => el, alEmpezar
             alPrimerMovimiento(el);
         }
 
-        // Auto-scroll en móviles si se arrastra cerca de los bordes
+        // Auto-scroll en móviles si se arrastra cerca de los bordes. Abajo, el borde sube lo que ocupe lo que esté fijo ahí
+        // (`margenInferior`, ej. la franja de ocultar): sobre eso no se desplaza la página
         if (e.pointerType === 'touch') {
+            const fondo = window.innerHeight - margenInferior();
             if (e.clientY < 70) window.scrollBy(0, -7);
-            else if (e.clientY > window.innerHeight - 70) window.scrollBy(0, 7);
+            else if (e.clientY > fondo - 70 && e.clientY < fondo) window.scrollBy(0, 7);
         }
 
         alMover(e, el);
@@ -197,9 +201,7 @@ export function uiArrastreLargo(raiz, { elegir, capturar = (el) => el, alEmpezar
                 try { targetCaptura.setPointerCapture(pointerId); } catch (_) { /* el puntero ya no está activo */ }
             }
             try { capturar(el).setPointerCapture(pointerId); } catch (_) { /* el puntero ya no está activo */ }
-            if (typeof navigator !== 'undefined' && navigator.vibrate) {
-                try { navigator.vibrate(35); } catch (_) { /* la vibración es opcional */ }
-            }
+            vibrar(35);
             alEmpezar(el, inicio);
         }, PULSACION_LARGA_MS);
 

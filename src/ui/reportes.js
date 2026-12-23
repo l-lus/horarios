@@ -5,16 +5,17 @@ import { TiempoUtils } from '../core/tiempo-utils.js';
 import { GestorModales } from './gestor-modales.js';
 import { TiposRegistro } from '../services/tipos-registro.js';
 import { EstadisticasPeriodo } from '../services/estadisticas-periodo.js';
-import { UIBase } from './base.js';
+import { Descarga } from './descarga.js';
 import { html, crudo, montar, icono } from '../core/html.js';
 import { EstadoApp } from '../services/estado-app.js';
 import { mostrarToast } from './toast.js';
 import { Objetivos } from '../services/objetivos.js';
+import { Controles } from './controles.js';
 
 // ====================================================================
 //                     UI REPORTS MODULE (HTML Report Generator)
 // ====================================================================
-const { descargarArchivo } = UIBase;
+const { descargarArchivo } = Descarga;
 
 const { calcularEstadisticasMes, calcularEstadisticasAnio, sumarHorasEfectivas } = EstadisticasPeriodo;
 
@@ -37,11 +38,7 @@ function _resolverPeriodoDatos(esAnual) {
     const selectMes = $('select-mes-stats');
     const mes = selectMes?.value;
     if (!mes) { mostrarToast('No hay mes seleccionado', 'error'); return null; }
-    const [año, mesNum] = mes.split('-').map(Number);
-    const registrosPeriodo = EstadoApp.registros().filter(r => {
-        const [aReg, mReg] = r.fecha.split('-').map(Number);
-        return aReg === año && mReg === mesNum;
-    });
+    const registrosPeriodo = EstadoApp.registros().filter(r => TiempoUtils.esDeClaveMes(r.fecha, mes));
     return {
         periodoLabel: /** @type {HTMLSelectElement} */ (/** @type {unknown} */ (selectMes)).selectedOptions[0].text,
         nombreArchivo: `reporte_${mes}.html`,
@@ -290,7 +287,7 @@ function _seccionResumenGeneral(stats) {
 
 function _seccionTotalesPorSemana(registrosPeriodo, mesSeleccionado) {
     if (!mesSeleccionado) return '';
-    const [añoActual, mesActual] = mesSeleccionado.split('-').map(Number);
+    const { anio: añoActual, mes: mesActual } = TiempoUtils.partesClaveMes(mesSeleccionado);
     const primerDiaMes = TiempoUtils.formatearFechaLocal(new Date(añoActual, mesActual - 1, 1));
     const ultimaDiaMes = TiempoUtils.formatearFechaLocal(new Date(añoActual, mesActual, 0));
 
@@ -450,14 +447,14 @@ function cerrarModalReporteSecciones() {
 }
 
 function toggleSeccionReporte(boton) {
-    boton.classList.toggle('btn-activo');
+    Controles.alternarBtnActivo(boton);
 }
 
 function confirmarGenerarReporte() {
     const cont = $('reporte-secciones-lista');
     const opciones = {};
     /** @type {NodeListOf<HTMLElement>} */ (cont?.querySelectorAll('.btn-seccion-reporte')).forEach(btn => {
-        opciones[btn.dataset.seccion] = btn.classList.contains('btn-activo');
+        opciones[btn.dataset.seccion] = Controles.esBtnActivo(btn);
     });
     if (!Object.values(opciones).some(Boolean)) {
         mostrarToast('Seleccioná al menos una sección', 'error');
@@ -466,7 +463,6 @@ function confirmarGenerarReporte() {
     cerrarModalReporteSecciones();
     generarReporte(opciones);
 }
-
 
 export const Reportes = {
     abrirModalReporteSecciones,

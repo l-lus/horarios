@@ -10,7 +10,7 @@
          style-src 'self';
          img-src 'self'; 
          font-src 'self'; 
-         connect-src 'self' https://api.github.com https://horarios-push.lushibosca.workers.dev; 
+         connect-src 'self' https://api.github.com https://www.googleapis.com https://horarios-push.lushibosca.workers.dev https://horarios-push.l-lus.workers.dev; 
          worker-src 'self';
          manifest-src 'self';
          object-src 'none'; 
@@ -28,6 +28,7 @@
     <link rel="stylesheet" href="./assets/styles/tokens.css">
     <link rel="stylesheet" href="./assets/styles/base.css">
     <link rel="stylesheet" href="./assets/styles/tarjetas-vistas.css">
+    <link rel="stylesheet" href="./assets/styles/tarjeta-estilos.css">
     <link rel="stylesheet" href="./assets/styles/modales-funciones.css">
     <link rel="stylesheet" href="./assets/styles/responsivo-movimiento.css">
     <script type="module" src="./src/main.js"></script>
@@ -160,6 +161,11 @@
             <path
                 d="M15.354 3.354a.5.5 0 0 0-.708-.708L8 9.293 5.354 6.646a.5.5 0 1 0-.708.708l3 3a.5.5 0 0 0 .708 0z" />
         </symbol>
+        <symbol id="icon-x-circle" viewBox="0 0 16 16">
+            <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16" />
+            <path
+                d="M4.646 4.646a.5.5 0 0 1 .708 0L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 0 1 0-.708" />
+        </symbol>
         <symbol id="icon-grid-group" viewBox="0 0 16 16">
             <path
                 d="M1 2.5A1.5 1.5 0 0 1 2.5 1h3A1.5 1.5 0 0 1 7 2.5v3A1.5 1.5 0 0 1 5.5 7h-3A1.5 1.5 0 0 1 1 5.5zM2.5 2a.5.5 0 0 0-.5.5v3a.5.5 0 0 0 .5.5h3a.5.5 0 0 0 .5-.5v-3a.5.5 0 0 0-.5-.5zm6.5.5A1.5 1.5 0 0 1 10.5 1h3A1.5 1.5 0 0 1 15 2.5v3A1.5 1.5 0 0 1 13.5 7h-3A1.5 1.5 0 0 1 9 5.5zm1.5-.5a.5.5 0 0 0-.5.5v3a.5.5 0 0 0 .5.5h3a.5.5 0 0 0 .5-.5v-3a.5.5 0 0 0-.5-.5zM1 10.5A1.5 1.5 0 0 1 2.5 9h3A1.5 1.5 0 0 1 7 10.5v3A1.5 1.5 0 0 1 5.5 15h-3A1.5 1.5 0 0 1 1 13.5zm1.5-.5a.5.5 0 0 0-.5.5v3a.5.5 0 0 0 .5.5h3a.5.5 0 0 0 .5-.5v-3a.5.5 0 0 0-.5-.5zm6.5.5A1.5 1.5 0 0 1 10.5 9h3a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5h-3A1.5 1.5 0 0 1 9 13.5zm1.5-.5a.5.5 0 0 0-.5.5v3a.5.5 0 0 0 .5.5h3a.5.5 0 0 0 .5-.5v-3a.5.5 0 0 0-.5-.5z" />
@@ -241,6 +247,13 @@
             <path class="icon-plus-giro" d="M13.5 10.9v5.2M10.9 13.5h5.2" fill="none" stroke="currentColor"
                 stroke-width="1.5" stroke-linecap="round" />
         </symbol>
+        <symbol id="icon-drive" viewBox="0 0 16 16">
+            <path d="M5.5 1h5l5 8.5L13 14H3L.5 9.5zm.6 1.3L1.9 9.5l1.7 3 4.2-7.2zm2.6 4.2L4.6 13h7.9l1.7-3z" />
+        </symbol>
+        <symbol id="icon-drive-base" viewBox="0 0 16 16">
+            <path d="M5.8 1.5h4.4L14.6 9.5 12.3 13.5H3.7L1.4 9.5z" fill="none" stroke="currentColor" stroke-width="1"
+                stroke-linejoin="round" />
+        </symbol>
         <symbol id="icon-cloud" viewBox="0 0 16 16">
             <path
                 d="M4.406 3.342A5.53 5.53 0 0 1 8 2c2.69 0 4.923 2 5.166 4.579C14.758 6.804 16 8.137 16 9.773 16 11.569 14.502 13 12.687 13H3.781C1.708 13 0 11.366 0 9.318c0-1.763 1.266-3.223 2.942-3.593.143-.863.698-1.723 1.464-2.383m.653.757c-.757.653-1.153 1.44-1.153 2.056v.448l-.445.049C2.064 6.805 1 7.952 1 9.318 1 10.785 2.23 12 3.781 12h8.906C13.98 12 15 10.988 15 9.773c0-1.216-1.02-2.228-2.313-2.228h-.5v-.5C12.188 4.825 10.328 3 8 3a4.53 4.53 0 0 0-2.941 1.1z" />
@@ -271,6 +284,10 @@
             <path fill-rule="evenodd"
                 d="M16 .5a.5.5 0 0 0-.5-.5h-5a.5.5 0 0 0 0 1h3.793L6.146 9.146a.5.5 0 1 0 .708.708L15 1.707V5.5a.5.5 0 0 0 1 0z" />
         </symbol>
+        <symbol id="icon-share" viewBox="0 0 16 16">
+            <path
+                d="M13.5 1a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M11 2.5a2.5 2.5 0 1 1 .603 1.628l-6.718 3.12a2.5 2.5 0 0 1 0 1.504l6.718 3.12a2.5 2.5 0 1 1-.488.876l-6.718-3.12a2.5 2.5 0 1 1 0-3.256l6.718-3.12A2.5 2.5 0 0 1 11 2.5m-8.5 4a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3m11 5.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3" />
+        </symbol>
         <symbol id="icon-gist" viewBox="0 0 16 16">
             <path
                 d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8" />
@@ -294,6 +311,10 @@
             <path
                 d="M10.854 5.146a.5.5 0 0 1 0 .708l-3 3a.5.5 0 0 1-.708 0l-1.5-1.5a.5.5 0 1 1 .708-.708L7.5 7.793l2.646-2.647a.5.5 0 0 1 .708 0" />
         </symbol>
+        <!-- Barra diagonal que se superpone a otro ícono para indicar "desactivado" (ver ui/atajos.js) -->
+        <symbol id="icon-tachado" viewBox="0 0 16 16">
+            <path d="M1.65 1.1a.55.55 0 0 0-.78.78l13.48 13.48a.55.55 0 0 0 .78-.78z" />
+        </symbol>
         <symbol id="icon-bell" viewBox="0 0 16 16">
             <path
                 d="M8 16a2 2 0 0 0 2-2H6a2 2 0 0 0 2 2M8 1.918l-.797.161A4 4 0 0 0 4 6c0 .628-.134 2.197-.459 3.742-.16.767-.376 1.566-.663 2.258h10.244c-.287-.692-.502-1.49-.663-2.258C12.134 8.197 12 6.628 12 6a4 4 0 0 0-3.203-3.92zM14.22 12c.223.447.481.801.78 1H1c.299-.199.557-.553.78-1C2.68 10.2 3 6.88 3 6c0-2.42 1.72-4.44 4.005-4.901a1 1 0 1 1 1.99 0A5 5 0 0 1 13 6c0 .88.32 4.2 1.22 6" />
@@ -308,6 +329,10 @@
             <path
                 d="M3 3.5a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5M3 6a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9A.5.5 0 0 1 3 6m0 2.5a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5" />
         </symbol>
+        <symbol id="icon-bolt" viewBox="0 0 16 16">
+            <path
+                d="M11.251.068a.5.5 0 0 1 .227.58L9.677 6.5H13a.5.5 0 0 1 .364.843l-8 8.5a.5.5 0 0 1-.842-.49L6.323 9.5H3a.5.5 0 0 1-.364-.843l8-8.5a.5.5 0 0 1 .615-.09zM4.157 8.5H7a.5.5 0 0 1 .478.647L6.11 13.59l5.732-6.09H9a.5.5 0 0 1-.478-.647L9.89 2.41z" />
+        </symbol>
         <symbol id="icon-activity" viewBox="0 0 16 16">
             <path fill-rule="evenodd"
                 d="M6 2a.5.5 0 0 1 .47.33L10 12.036l1.53-4.208A.5.5 0 0 1 12 7.5h3.5a.5.5 0 0 1 0 1h-3.15l-1.88 5.17a.5.5 0 0 1-.94 0L6 3.964 4.47 8.171A.5.5 0 0 1 4 8.5H.5a.5.5 0 0 1 0-1h3.15l1.88-5.17A.5.5 0 0 1 6 2" />
@@ -316,11 +341,12 @@
     <div class="header">
         <h1>Horarios</h1>
         <div class="header-actions">
-            <button class="icon-btn" id="btn-install" title="Instalar aplicación">
+            <button class="icon-btn hidden" id="btn-install" aria-label="Instalar aplicación">
                 <svg class="icon">
                     <use href="#icon-pantalla" />
                     <use class="icon-flecha" href="#icon-flecha-pantalla-bajar" />
                 </svg>
+                <span class="install-etiqueta" aria-hidden="true"><span class="install-etiqueta-texto">Instalar</span></span>
             </button>
             <button class="header-profile-btn" id="header-profile-btn">
                 <span id="nombre-perfil-header">Cargando...</span>
@@ -665,14 +691,32 @@
                             </div>
                         </div>
                         <div class="calendario-grid" id="calendario-grid"></div>
-                        <div id="calendario-selector-meses" class="custom-scroll">
+                        <div id="calendario-selector-meses" class="custom-scroll hidden">
                         </div>
                     </div>
                 </div><!-- .detalle-inner -->
             </div><!-- #contenido-historico -->
         </div>
+        <div class="card animated-card" id="card-atajos">
+            <div class="atajos-grid" role="group" aria-label="Atajos rápidos">
+                <button class="atajo-btn atajo-agregar" id="btn-atajos-agregar" type="button"
+                    title="Agregar o quitar atajos" aria-label="Agregar o quitar atajos">
+                    <svg class="icon">
+                        <use href="#icon-plus" />
+                    </svg>
+                </button>
+                <div class="atajos-botones" id="atajos-botones"></div>
+            </div>
+        </div>
         </div><!-- #right-column -->
         <div class="right-column" id="columna-3"></div>
+    </div>
+    <!-- Al arrastrar una tarjeta que se puede ocultar, entra desde abajo: soltarla acá la oculta (ver orden-tarjetas.js) -->
+    <div class="franja-ocultar" id="franja-ocultar" aria-hidden="true">
+        <svg class="icon">
+            <use href="#icon-x-circle" />
+        </svg>
+        <span>Soltá para ocultar</span>
     </div>
     <div class="modal modal-scrollable" id="modal-config" role="dialog" aria-modal="true"
         aria-labelledby="modal-config-titulo">
@@ -784,30 +828,31 @@
                                         <use href="#icon-chevron-right" />
                                     </svg>
                                 </button>
-                            </div>
-                        </div>
-                        <div class="config-actions form-group config-onboarding-hide">
-                            <label>Apariencia</label>
-                            <div class="settings-list">
-                                <button id="btn-personalizar-tarjeta">
+                                <button id="btn-verificar-feriados" type="button" class="config-onboarding-hide"
+                                    title="Comprobar los feriados de Argentina contra tus registros">
                                     <svg class="icon">
-                                        <use href="#icon-eye" />
+                                        <use href="#icon-calendar-simple" />
                                     </svg>
                                     <span class="settings-list-text">
-                                        <span>Personalizar tarjeta de estado</span>
-                                        <span class="settings-list-desc">Estilo, disposición y fondo. Se prueba en vivo sobre la tarjeta</span>
+                                        <span>Verificar feriados</span>
+                                        <span class="settings-list-desc">Completa o actualiza feriados y asuetos</span>
                                     </span>
                                     <svg class="icon icon-indicator">
                                         <use href="#icon-chevron-right" />
                                     </svg>
                                 </button>
-                                <button id="btn-personalizar-calendario">
+                            </div>
+                        </div>
+                        <div class="config-actions form-group config-onboarding-hide">
+                            <label>Apariencia</label>
+                            <div class="settings-list">
+                                <button id="btn-personalizar-paneles">
                                     <svg class="icon">
-                                        <use href="#icon-calendar-simple" />
+                                        <use href="#icon-grid-group" />
                                     </svg>
                                     <span class="settings-list-text">
-                                        <span>Personalizar calendario</span>
-                                        <span class="settings-list-desc">Diseño de los días. Se prueba en vivo sobre el calendario</span>
+                                        <span>Personalizar paneles</span>
+                                        <span class="settings-list-desc">Tema, tarjeta de estado y calendario. Se prueban en vivo sobre la página</span>
                                     </span>
                                     <svg class="icon icon-indicator">
                                         <use href="#icon-chevron-right" />
@@ -932,6 +977,16 @@
                                         <span class="toggle-switch" aria-hidden="true"></span>
                                     </button>
                                 </div>
+                                <div class="orden-card-item" id="orden-item-atajos">
+                                    <button id="btn-toggle-card-atajos" class="drag-handle flex-1"
+                                        data-card="atajos">
+                                        <svg class="icon">
+                                            <use href="#icon-bolt" />
+                                        </svg>
+                                        <span>Atajos</span>
+                                        <span class="toggle-switch" aria-hidden="true"></span>
+                                    </button>
+                                </div>
                             </div>
                         </div>
                         <div class="config-actions form-group config-onboarding-hide">
@@ -986,29 +1041,15 @@
                                     </span>
                                     <span class="toggle-switch" aria-hidden="true"></span>
                                 </button>
-                                <button class="btn-gist">
+                                <button id="btn-abrir-respaldo">
                                     <svg class="icon">
-                                        <use href="#icon-gist" />
+                                        <use href="#icon-cloud" />
                                     </svg>
-                                    <span>GitHub Gist</span>
-                                    <svg class="icon icon-indicator">
-                                        <use href="#icon-chevron-right" />
-                                    </svg>
-                                </button>
-                                <button class="btn-backup">
-                                    <svg class="icon">
-                                        <use href="#icon-upload" />
-                                    </svg>
-                                    <span>Restaurar</span>
-                                    <svg class="icon icon-indicator">
-                                        <use href="#icon-chevron-right" />
-                                    </svg>
-                                </button>
-                                <button class="btn-export config-onboarding-hide">
-                                    <svg class="icon">
-                                        <use href="#icon-download" />
-                                    </svg>
-                                    <span>Respaldar</span>
+                                    <span class="settings-list-text">
+                                        <span>Respaldo y sincronización</span>
+                                        <span class="settings-list-desc" id="respaldo-resumen">Archivo local, GitHub Gist
+                                            o Google Drive</span>
+                                    </span>
                                     <svg class="icon icon-indicator">
                                         <use href="#icon-chevron-right" />
                                     </svg>
@@ -1116,6 +1157,8 @@
                             restauración</button>
                         <button type="button" class="ayuda-indice-item" data-target="ayuda-sec-gist">- GitHub
                             Gist</button>
+                        <button type="button" class="ayuda-indice-item" data-target="ayuda-sec-drive">- Google
+                            Drive</button>
                         <button type="button" class="ayuda-indice-item" data-target="ayuda-sec-instalar">- Instalar la
                             app</button>
                         <button type="button" class="ayuda-indice-item" data-target="ayuda-sec-analitica">-
@@ -1136,10 +1179,11 @@
                             <p>- Crear informes mensuales o anuales en detalle.</p>
                             <p>- Ver un histórico de los registros en una lista o calendario.</p>
                             <p>- Recibir una notificación cuando se cumpla tu horario.</p>
-                            <p>- Sumar los feriados del mes (Argentina) con una confirmación.</p>
+                            <p>- Sumar los feriados (Argentina) y asuetos del mes con una confirmación.</p>
                             <p>- Crear distintos perfiles (de usuario o laborales).</p>
                             <p>- Personalizar la interfaz con temas, fondos y el orden de las tarjetas.</p>
-                            <p>- Crear backups locales o sincronizar con token de GitHub Gist.</p>
+                            <p>- Armar tu propia tarjeta de atajos (personalizar, respaldo, subir, bajar, deshacer, ayuda y más).</p>
+                            <p>- Crear backups locales o sincronizar con GitHub Gist o Google Drive.</p>
                             <p>- Instalarla como app en tu dispositivo.</p>
                             <p>- Actualizarse sola: al detectar una versión nueva muestra el avance de la descarga y, al terminar, te avisa para recargar (en el celular también podés tirar de la página hacia abajo para recargar).</p>
                         </section>
@@ -1249,8 +1293,11 @@
                                 especiales, en un día o en un rango de fechas: <strong>Feriado, Licencia, Vacaciones,
                                     Asueto, Enfermedad, Paro, Remoto, Capacitación y Compensatorio</strong>. Remoto y
                                 Compensatorio tienen un comportamiento propio, que se explica más abajo.</p>
-                            <p>Al abrir la app, si hay feriados de Argentina del mes que todavía no registraste, te
-                                pregunta si querés agregarlos como Feriado.</p>
+                            <p>Al abrir la app, si hay feriados de Argentina o asuetos del mes que todavía no
+                                registraste, te pregunta si querés agregarlos. Los asuetos se preguntan aparte.</p>
+                            <p>Desde Ajustes → Jornada laboral → <strong>Verificar feriados</strong> podés revisar también los
+                                anteriores y los que faltan del año: agrega los que faltan, completa la descripción de los que
+                                ya cargaste y, si ese día hay otro registro, te deja elegir entre reemplazarlo o dejarlo.</p>
                         </section>
 
                         <section class="ayuda-seccion" id="ayuda-sec-credito">
@@ -1335,13 +1382,12 @@
                                 desde qué fecha rige cada combinación de días.</p>
                             <p><strong>Apariencia:</strong> Formato de tiempo corto (5h 9m en vez
                                 de horas completas), Reducir animaciones (Auto sigue la configuración del
-                                dispositivo, o se fuerza activada o desactivada), Personalizar tarjeta de estado y
-                                Personalizar calendario (ver más abajo).</p>
+                                dispositivo, o se fuerza activada o desactivada) y Personalizar paneles (ver más abajo).</p>
                             <p><strong>Comportamiento:</strong> Auto popup calendario (PC), Rueda para cambiar de mes (PC) y Recordar estado de
                                 tarjetas (mantiene expandidas o colapsadas las tarjetas entre sesiones). Las opciones de
                                 PC se ocultan en dispositivos táctiles. El estilo de los días se elige en
-                                <em>Personalizar calendario</em>, en Apariencia.</p>
-                            <p><strong>Personalizar tarjeta de estado:</strong> al tocar la opción (en Apariencia) se cierra Ajustes y la tarjeta queda a la vista (con scroll si hace falta) con un panel abajo para ir probando en vivo su <em>Estilo</em> y su <em>Fondo</em> (y las subopciones de cada estilo); <em>Listo</em>, tocar fuera de la tarjeta o el botón Atrás vuelven a Ajustes con lo elegido. Lo mismo ocurre con <em>Personalizar calendario</em>, que prueba el estilo de los días sobre el calendario de Registros. En el panel, cada toque pasa a la opción siguiente. Con las flechas a los costados del título (o deslizando el panel en pantallas táctiles, o con la rueda del mouse sobre él) pasás entre las vistas <em>Tarjeta de estado</em>, <em>Calendario</em> y <em>Tema</em> sin volver a Ajustes.
+                                <em>Personalizar paneles</em>, en Apariencia.</p>
+                            <p><strong>Personalizar paneles:</strong> al tocar la opción (en Apariencia) se cierra Ajustes y se abre un panel abajo para ir probando en vivo, sobre la propia página, tres vistas: <em>Tema</em> (la que se abre primero), <em>Tarjeta de estado</em> y <em>Calendario</em>. En <em>Tarjeta de estado</em> la tarjeta queda a la vista (con scroll si hace falta) y se prueban su <em>Estilo</em> y su <em>Fondo</em> (y las subopciones de cada estilo); en <em>Calendario</em>, el estilo de los días del calendario de Registros (<em>Redondeado</em>, <em>Cuadrado</em>, <em>Cápsula</em> o <em>Mínimo</em>) y su <em>Variante</em>: Redondeado, Cuadrado y Cápsula tienen Relleno (el original, la de por defecto), Relleno con aro, Aro con tinte, Aro grueso y Contorno con brillo; Mínimo, Subrayado y Punto. Cada estilo recuerda la última variante elegida. En el panel, cada toque pasa a la opción siguiente. Con las flechas a los costados del título (o deslizando el panel en pantallas táctiles, o con la rueda del mouse sobre él) pasás entre las vistas sin volver a Ajustes. <em>Listo</em>, tocar fuera de la tarjeta o el botón Atrás vuelven a Ajustes con lo elegido.
                                 <em>Barra con hitos</em> muestra la entrada, la salida estimada y la salida con banco de
                                 horas sobre la barra, o las siglas de cada día en la semana; <em>Clásica</em> es la barra
                                 con esos datos como texto debajo. <em>Anillo</em>, <em>Línea de tiempo</em> y
@@ -1353,16 +1399,27 @@
                                 que cambia entre Desactivado —sin ciclo automático al tocar el número—, Barra —cada
                                 hito con su descripción en la barra— y Texto —el nombre del hito, como "Entrada 08:30",
                                 en el número grande—.</p>
-                            <p><strong>Tarjetas y posición:</strong> mostrá u ocultá Fichar, Estadísticas y
-                                Registros, y elegí si se recuerda su estado entre sesiones (la tarjeta de estado, la de "Hoy", no se puede ocultar pero sí mover).
-                                Para reubicarlas, mantené presionado el encabezado de la tarjeta (en la de estado,
-                                la tarjeta entera) y arrastrala. En PC la ubicás donde sueltes: en cualquier columna
+                            <p><strong>Tarjetas y posición:</strong> mostrá u ocultá Fichar, Estadísticas,
+                                Registros y Atajos, y elegí si se recuerda su estado entre sesiones (la tarjeta de estado, la de "Hoy", no se puede ocultar pero sí mover).
+                                Para reubicarlas, mantené presionado el encabezado de la tarjeta (en la de estado y
+                                en la de atajos, la tarjeta entera) y arrastrala. En PC la ubicás donde sueltes: en cualquier columna
                                 y entre las tarjetas que ya hay. Si la llevás hasta el borde derecho se abre una
                                 columna nueva (hasta 2 columnas entre 1024 y 1399 px de ancho y hasta 3 desde 1400 px, donde la página se ensancha); la columna que
                                 se queda sin tarjetas desaparece, y un movimiento nunca deja todo en una sola
                                 columna. En la tarjeta de estado y en el encabezado de Registros, mantener y soltar sin mover (hasta 1 segundo
-                                después de que la tarjeta se levanta) abre la vista previa de su estilo. Con teclado, Alt + flechas sobre la tarjeta. El orden del celular (1 columna), el de PC con 2 columnas y el de PC con 3 columnas
+                                después de que la tarjeta se levanta) abre la vista previa de su estilo. Para ocultar una tarjeta sin
+                                entrar a Ajustes, arrastrala hasta la franja <em>Soltá para ocultar</em> que aparece abajo al empezar a
+                                moverla (la de estado no se oculta); el aviso te recuerda cómo volver a mostrarla y, si lo tocás, la
+                                muestra otra vez. Con teclado, Alt + flechas sobre la tarjeta la mueven y Alt + Supr la oculta. El orden del celular (1 columna), el de PC con 2 columnas y el de PC con 3 columnas
                                 son independientes: el que ves acá es el del modo en el que estás ahora.</p>
+                            <p><strong>Atajos:</strong> la tarjeta reúne hasta 20 botones (6 por fila en el celular y 10 en PC). Con el botón
+                                <strong>+</strong> elegís cuáles mostrar: subir y bajar (al destino principal de Respaldo y
+                                sincronización: Gist, Drive o un archivo), exportar e importar un archivo, deshacer y rehacer,
+                                la personalización (tema, énfasis, tarjeta de estado y calendario), Respaldo y sincronización,
+                                la ayuda, compartir la app, los ajustes, las notificaciones y reducir animaciones. Por defecto vienen
+                                Personalizar, Notificaciones, Respaldo y sincronización, Ayuda y Compartir la app. Se muestran en el orden en que
+                                los agregás, y cada perfil tiene los suyos. Desde el mismo selector podés ocultar la tarjeta;
+                                para volver a mostrarla, andá a Perfiles → Ajustes → Tarjetas y posición.</p>
                             <p><strong>Estadísticas:</strong> "No descontar tiempo fuera" (las salidas no restan del
                                 total), "No cubrir con banco de horas" (el banco no compensa automáticamente lo que
                                 falta para el objetivo) y "Objetivo diario global" (aplica el mismo objetivo a todos los
@@ -1375,53 +1432,103 @@
                                 medianoche, rosa, verde, azul, lila y crema. En Perfiles, el botón con la varita abre
                                 <em>Personalizar tema</em>: una vista previa en vivo donde se elige el color con círculos (Atrás
                                 vuelve a Perfiles). También se abre manteniendo presionado el encabezado y soltando sin mover.</p>
+                            <p><strong>Énfasis:</strong> en esa misma vista, debajo de los colores de fondo, hay un segundo grupo de círculos para elegir el color de énfasis (lima, naranja, neutro, violeta, azul, rosa o turquesa): se aplica solo a la tarjeta de fichaje (rellena entera con el acento mientras está cerrada y, al abrirla, solo el botón Fichar), a los sliders, a los días laborales de Ajustes, a las flechas de las tarjetas, al botón del período de las estadísticas, al botón del perfil del encabezado y al badge del perfil activo. Se combina con cualquier tema; <em>Predeterminado</em> deja todo como siempre. Es de cada perfil (cada uno puede tener el suyo) y viaja en su respaldo.</p>
                         </section>
 
                         <section class="ayuda-seccion" id="ayuda-sec-datos">
                             <h4>Dónde se guardan tus datos</h4>
                             <p>Tus registros, perfiles y ajustes se guardan localmente en tu dispositivo, en el
                                 almacenamiento del navegador (localStorage). Si borrás el historial del navegador, los
-                                datos se perderán; por eso conviene hacer backups o usar GitHub Gist.</p>
+                                datos se perderán; por eso conviene hacer backups o usar GitHub Gist o Google Drive. Salvo que
+                                uses uno de los dos, tus datos no salen del dispositivo.</p>
                         </section>
 
                         <section class="ayuda-seccion" id="ayuda-sec-respaldo">
                             <h4>Backup y restauración</h4>
-                            <p>Desde Perfiles → Ajustes → Respaldar exportás un archivo con los datos del perfil activo.
-                                Podés elegir entre <strong>Todo el perfil</strong>, <strong>Mes actual</strong> o
+                            <p>Todo lo de respaldos está en un solo lugar: Ajustes → Datos → <strong>Respaldo y
+                                    sincronización</strong>. Ahí ves los tres <strong>destinos</strong> (Archivo local,
+                                GitHub Gist y Google Drive), cada uno con su estado y sus acciones, y lo que es común a
+                                los tres: el cifrado y la sincronización automática.</p>
+                            <p><strong>Destino principal:</strong> uno de los destinos lleva la marca
+                                <em>Principal</em> (los demás dicen <em>Elegir</em>: tocala para cambiarlo). Es el que
+                                usan la sincronización automática y los botones rápidos de la barra de Registros. Si
+                                no elegiste ninguno, es el servicio que tengas conectado (con los dos, el último que
+                                sincronizaste) y, sin servicios, el archivo local. Ajustes → Datos muestra cuál es.</p>
+                            <p><strong>Cifrado (opcional):</strong> una sola <em>frase de cifrado</em> (mínimo 20
+                                caracteres; el botón de la varita genera una al azar) vale para los tres destinos: con
+                                ella el Gist y el respaldo de Drive se suben cifrados, y los archivos se pueden
+                                descargar cifrados. Ni GitHub, ni Google, ni quien tenga el archivo pueden leer tus
+                                registros. Tenés que cargar la misma frase en cada dispositivo. Queda guardada en este
+                                navegador porque <em>Recordar en este navegador</em> viene activado (la sincronización
+                                automática lo necesita); si lo desactivás, vale hasta cerrar la app. Si la perdés, lo cifrado no se puede abrir; tus datos locales
+                                siguen. Sin frase todo funciona en claro.</p>
+                            <p><strong>Sincronización automática:</strong> corre con el destino principal cuando es
+                                Gist o Drive. Al tocarla alterna entre <em>Sin automatizar</em> (solo manual),
+                                <em>Restaurar</em> (baja tus datos al abrir la app) y <em>Respaldar</em> (los sube al
+                                abrir la app). Solo ocurre al abrir la app, dentro de la franja horaria y sin superar el
+                                límite por hora. <em>Al bajar datos</em> se habilita con <em>Restaurar</em> y define qué
+                                hace la bajada automática: <em>Combinar</em> o <em>Reemplazar</em> (por defecto),
+                                aplicado directamente, sin mostrar el resumen. En <em>Límites y horario</em> fijás
+                                cuántas bajadas (o subidas, según el modo) se permiten por hora (0 = sin límite; por
+                                defecto, 2 bajadas o 1 subida) y la franja horaria (Desde / Hasta, puede cruzar la
+                                medianoche; por defecto, de 21:00 a 00:00).</p>
+                            <p><strong>Guardado:</strong> el destino principal, <em>Recordar en este navegador</em> y la
+                                automatización se guardan en vivo, al tocarlos (la franja horaria, al salir del campo).
+                                La frase de cifrado se escribe y se aplica con el botón <strong>Aplicar</strong>
+                                (Respaldar, Subir y Bajar aplican la escrita antes; si cerrás con una sin aplicar, la app
+                                te pregunta). El destino principal, el modo automático, el comportamiento al bajar y
+                                la franja horaria son de cada perfil; la frase y el límite por hora son comunes a
+                                todos.</p>
+                            <p><strong>Archivo local:</strong> con <strong>Respaldar</strong> exportás un archivo con
+                                los datos del perfil activo. Podés elegir entre <strong>Todo el perfil</strong>, <strong>Mes actual</strong> o
                                 <strong>Rango personalizado</strong> (con fechas desde y hasta).
                             </p>
                             <p>El archivo incluye además tu configuración: horas diarias, días laborales e historial, y
                                 las
                                 opciones <em>No descontar tiempo fuera</em>, <em>No cubrir con banco de horas</em>,
                                 <em>Objetivo diario global</em>, <em>Reducir animaciones</em>, el <em>estilo de la tarjeta de estado</em> y su
-                                fondo, el <em>estilo del calendario</em>, el formato de tiempo corto y las demás opciones de
-                                apariencia, más la posición del encabezado (PC y celular) y el orden y la visibilidad de las tarjetas (el del celular, el de PC con 2 columnas y el de PC con 3 por separado; estos se aplican al
+                                fondo, el <em>estilo del calendario</em> y su variante, el formato de tiempo corto y las demás opciones de
+                                apariencia, más tus atajos, la posición del encabezado (PC y celular) y el orden y la visibilidad de las tarjetas (el del celular, el de PC con 2 columnas y el de PC con 3 por separado; estos se aplican al
                                 <strong>Reemplazar</strong>, no al Combinar). El color del <em>tema</em> no se incluye: es de cada dispositivo.
                             </p>
+                            <p>Con <strong>Cifrar este archivo</strong> el archivo (<code>.cifrado.json</code>) no
+                                muestra tus registros y se abre con la frase de cifrado. Si hay una frase cargada viene
+                                marcado; desmarcalo para que ese archivo salga en claro. Sin frase cargada no se puede
+                                marcar.</p>
                             <p>Con <strong>Restaurar</strong> importás un backup en este u otro dispositivo: elegís el
                                 archivo y decidís si querés <strong>Combinar</strong> (une el archivo con tus datos
-                                locales) o <strong>Reemplazar</strong> (sustituye tus datos locales).</p>
+                                locales) o <strong>Reemplazar</strong> (sustituye tus datos locales). Si el archivo
+                                está cifrado, la app usa la frase guardada o te la pide. La que escribís vale solo para ese archivo, salvo que
+                                actives <em>Recordar en este navegador</em>: ahí queda guardada (viene activado si no había
+                                ninguna). Al bajar de Gist o Drive la frase escrita siempre queda cargada, y ese interruptor
+                                define si se recuerda o vale hasta cerrar la app.</p>
                             <p><strong>Restablecer</strong> elimina los registros del perfil activo y devuelve su
                                 configuración, incluida la apariencia de la app, a los valores por defecto. Los demás
                                 perfiles conservan sus registros. Antes te pide
-                                confirmación.</p>
+                                confirmación; si hay una frase de cifrado o una conexión con GitHub Gist o Google Drive,
+                                una casilla (desmarcada) permite borrarlas también. Son de toda la app: se olvidan para
+                                todos los perfiles y, sin la frase, los respaldos cifrados no se pueden abrir. Además el
+                                perfil restablecido deja de apuntar a su Gist y a su archivo de Drive; los demás perfiles
+                                conservan el suyo para cuando vuelvas a conectar. Los respaldos en la nube no se
+                                borran.</p>
                         </section>
 
                         <section class="ayuda-seccion" id="ayuda-sec-gist">
                             <h4>GitHub Gist</h4>
-                            <p>Desde Ajustes → Datos → GitHub Gist podés guardar los datos de tu perfil en un Gist
-                                secreto de tu cuenta (no aparece en listados, pero cualquiera que tenga el enlace puede
-                                verlo) y usarlos entre dispositivos. Necesitás un token de GitHub: el botón junto al
-                                campo abre la página para crearlo ya con el único permiso necesario (<em>gist</em>). Si
-                                dejás vacío el Gist ID, la primera vez que subas se crea uno nuevo.</p>
+                            <p>En Ajustes → Datos → Respaldo y sincronización, el destino <em>GitHub Gist</em> guarda
+                                los datos de tu perfil en un Gist secreto de tu cuenta (no aparece en listados, pero
+                                cualquiera que tenga el enlace puede verlo) para usarlos entre dispositivos. Con
+                                <em>Conexión</em> cargás el token de GitHub: el botón junto al campo abre la página para
+                                crearlo ya con el único permiso necesario (<em>gist</em>). Si dejás vacío el Gist ID, la
+                                primera vez que subas se crea uno nuevo.</p>
                             <p><strong>Seguridad del token:</strong> se guarda solo en este dispositivo (en el
                                 almacenamiento del navegador) y nunca se incluye en las copias de seguridad. No uses
                                 un token con más permisos que <em>gist</em>; si perdés el dispositivo, revocalo desde
                                 tu cuenta de GitHub.</p>
-                            <p><strong>Estado:</strong> arriba del modal ves si estás <em>Sin configurar</em>, con
-                                <em>Falta el Gist ID</em> o <em>Conectado</em>, y la fecha de la última sincronización.
-                                Con solo el token ya podés subir; para bajar y para la sincronización automática hace
-                                falta también el Gist ID.
+                            <p><strong>Estado:</strong> debajo del nombre del destino ves si está <em>Sin
+                                    configurar</em>, con el token cargado o <em>Conectado</em> (y si está cifrado), con
+                                la fecha de la última sincronización. Con solo el token ya podés subir; para bajar y
+                                para la sincronización automática hace falta también el Gist ID.
                             </p>
                             <p><strong>Subir y Bajar:</strong> <em>Subir</em> reemplaza el contenido del Gist con los
                                 registros y la configuración del perfil activo (horas diarias, días laborales,
@@ -1430,29 +1537,49 @@
                                 registros cambian, elegís entre Combinar y Reemplazar y confirmás con Aplicar. Si el
                                 archivo del Gist fue alterado, la app te lo avisa antes de continuar.
                             </p>
+                            <p><strong>Cifrado:</strong> con la frase de cifrado cargada (ver <em>Backup y
+                                    restauración</em>) el Gist se sube cifrado. Antes de pisar un Gist cifrado con otra
+                                frase, la app te pide confirmación. Un Gist que ya subiste en claro conserva sus
+                                versiones viejas en el historial de GitHub: al empezar a cifrar conviene crear un Gist
+                                nuevo y borrar el anterior.</p>
                             <p><strong>Combinar y Reemplazar:</strong> <em>Combinar</em> agrega los días que solo están
                                 en el Gist y completa la salida o el tiempo fuera que falten en tus registros locales,
                                 sin tocar tu configuración. <em>Reemplazar</em> deja exactamente los registros del Gist
-                                y aplica también su configuración (horas diarias, días laborales, opciones y tarjetas); si tenés
+                                y aplica también su configuración (horas diarias, días laborales, opciones, atajos y tarjetas); si tenés
                                 registros locales que no
                                 están en el Gist, se eliminan (el resumen te avisa cuántos). Ambas se pueden deshacer.
                             </p>
-                            <p><strong>Sincronización automática:</strong> al tocarla alterna entre <em>Sin
-                                    automatizar</em> (solo manual), <em>Restaurar</em> (baja tus datos de Gist al abrir
-                                la app) y <em>Respaldar</em> (los sube al abrir la app). Solo ocurre al abrir la app,
-                                dentro de la franja horaria y sin superar el límite por hora.</p>
-                            <p><strong>Al bajar datos:</strong> se habilita solo con <em>Restaurar</em> y define qué
-                                hace la bajada automática: <em>Combinar</em> o <em>Reemplazar</em> (por defecto),
-                                aplicado directamente, sin mostrar el resumen. Con el botón Bajar siempre elegís vos.
-                            </p>
-                            <p><strong>Límites y horario:</strong> con la sincronización automática activa, podés fijar
-                                cuántas bajadas (o subidas, según el modo) se permiten por hora (0 = sin límite; por
-                                defecto, 2 bajadas o 1 subida) y la franja horaria (Desde / Hasta, puede cruzar la
-                                medianoche) en la que se ejecuta. Por defecto es de 21:00 a 00:00.</p>
-                            <p><strong>Por perfil:</strong> el token y el límite por hora son comunes a todos los
-                                perfiles; el Gist ID, el modo automático, el comportamiento al bajar y la franja horaria
-                                son de cada perfil. Los cambios de conexión, modo, límites y franja se guardan con el
-                                botón <strong>Guardar</strong> (Subir y Bajar guardan antes el token y el Gist ID).</p>
+                            <p><strong>Por perfil:</strong> el token es común a todos los perfiles; el Gist ID es de
+                                cada perfil. Los cambios de conexión se guardan con el botón
+                                <strong>Guardar</strong> de ese modal.</p>
+                        </section>
+
+                        <section class="ayuda-seccion" id="ayuda-sec-drive">
+                            <h4>Google Drive</h4>
+                            <p>En Ajustes → Datos → Respaldo y sincronización, el destino <em>Google Drive</em> guarda
+                                los datos de tu perfil en tu Drive para usarlos entre dispositivos, sin crear tokens:
+                                en <em>Conexión</em> tocás <em>Conectar</em>, elegís tu cuenta de Google y volvés a la
+                                app. La app solo puede ver los archivos que ella misma creó en tu Drive (permiso
+                                <em>drive.file</em>), no el resto.</p>
+                            <p><strong>El respaldo:</strong> cada perfil tiene su archivo
+                                (<code>horarios_&lt;perfil&gt;.json</code>), visible en tu Drive. La primera vez que
+                                subís se crea; en otro dispositivo, al bajar, la app te muestra los respaldos de
+                                Horarios que hay en la cuenta para que elijas cuál usar. Desde <em>Conexión →
+                                    Respaldo de este perfil</em> podés cambiarlo o crear otro. No lo edites a mano: la
+                                app comprueba su integridad al bajarlo.</p>
+                            <p><strong>Seguridad:</strong> el permiso de Google se guarda solo en este navegador y nunca
+                                va en las copias de seguridad. Para autorizar y renovar ese permiso la app pasa por su
+                                propio servicio (el mismo de las notificaciones), que no guarda nada. <em>Desconectar</em>
+                                le quita el acceso a la app en todos tus dispositivos; los respaldos quedan en tu Drive.</p>
+                            <p><strong>Subir y Bajar, Combinar y Reemplazar y cifrado:</strong> funcionan igual que en
+                                el Gist y con la misma frase. Con frase, Google no puede leer tus registros.</p>
+                            <p><strong>Gist y Drive juntos:</strong> un perfil puede tener los dos conectados y subir o
+                                bajar a mano con cualquiera, pero la sincronización automática y los botones rápidos
+                                de Registros usan solo el destino principal.</p>
+                            <p><strong>Por perfil:</strong> la cuenta de Google es común a todos los perfiles; el
+                                respaldo vinculado es de cada perfil.</p>
+                            <p>Qué datos usa la conexión con Google: <a href="./privacidad.html">política de
+                                    privacidad</a>.</p>
                         </section>
 
                         <section class="ayuda-seccion" id="ayuda-sec-instalar">
@@ -1471,6 +1598,7 @@
                                 caché, el sistema operativo, el navegador y el país.</p>
                             <p>Tus registros, horarios, perfiles y configuraciones nunca se incluyen ni salen de tu
                                 dispositivo.</p>
+                            <p>Todo el detalle está en la <a href="./privacidad.html">política de privacidad</a>.</p>
                         </section>
                     </div>
                 </div>
@@ -1488,76 +1616,194 @@
         </div>
     </div>
 
-    <div class="modal modal-scrollable" id="modal-gist" role="dialog" aria-modal="true"
-        aria-labelledby="modal-gist-titulo">
+    <div class="modal modal-scrollable" id="modal-respaldo" role="dialog" aria-modal="true"
+        aria-labelledby="modal-respaldo-titulo">
         <div class="modal-content">
             <div class="modal-panel-header">
-                <h3 id="modal-gist-titulo">
+                <h3 id="modal-respaldo-titulo">
                     <span class="modal-title-block">
                         <svg class="icon">
-                            <use href="#icon-gist" />
+                            <use href="#icon-cloud" />
                         </svg>
-                        GitHub Gist
+                        Respaldo y sincronización
                     </span>
                 </h3>
             </div>
             <div class="modal-panel-body custom-scroll">
-                <div class="gist-estado" id="gist-estado">
-                    <svg class="icon">
-                        <use href="#icon-cloud" />
-                    </svg>
-                    <div>
-                        <div class="gist-estado-titulo" id="gist-estado-titulo">Sin configurar</div>
-                        <div class="settings-list-desc" id="gist-ultima-sync">Sin sincronizar</div>
-                    </div>
-                </div>
-
+                <div class="respaldo-cols">
+                <div class="respaldo-col">
                 <div class="config-actions">
-                    <label>Conexión</label>
-                    <div class="settings-list">
-                        <button id="btn-gist-panel-conexion" class="gist-panel-toggle" aria-expanded="false"
-                            aria-controls="gist-panel-conexion">
-                            <svg class="icon">
-                                <use href="#icon-gist" />
-                            </svg>
-                            <span class="settings-list-text">
-                                <span>Token y Gist ID</span>
-                                <span class="settings-list-desc" id="gist-conexion-resumen">Sin configurar</span>
-                            </span>
-                            <svg class="icon icon-indicator">
-                                <use href="#icon-chevron-right" />
-                            </svg>
-                        </button>
-                        <div class="gist-panel collapsible" id="gist-panel-conexion">
-                            <div class="collapsible-inner">
-                                <div class="gist-panel-contenido">
-                                    <div class="form-group">
-                                        <label for="gist-token">Personal Access Token</label>
-                                        <div class="input-with-btn">
-                                            <input type="password" id="gist-token" placeholder="ghp_xxxxxxxxxxxx"
-                                                maxlength="256" autocomplete="off" />
-                                            <button class="time-btn" id="btn-toggle-token"
-                                                title="Mostrar/ocultar token">
-                                                <svg class="icon">
-                                                    <use href="#icon-eye" />
-                                                </svg>
-                                            </button>
-                                            <button class="time-btn" id="btn-crear-token" title="Crear token en GitHub">
-                                                <svg class="icon">
-                                                    <use href="#icon-plus" />
-                                                </svg>
-                                            </button>
+                    <label>Destinos</label>
+                    <div class="destinos">
+                        <div class="destino" id="destino-local">
+                            <div class="destino-cabecera">
+                                <svg class="icon">
+                                    <use href="#icon-pantalla" />
+                                </svg>
+                                <span class="settings-list-text">
+                                    <span>Archivo local</span>
+                                    <span class="settings-list-desc" id="destino-local-estado">Un archivo .json en este dispositivo</span>
+                                </span>
+                                <button type="button" class="destino-principal" id="btn-principal-local"
+                                    aria-pressed="false" title="Usar como destino principal">Elegir</button>
+                            </div>
+                            <div class="destino-acciones">
+                                <button type="button" id="btn-local-respaldar" class="config-onboarding-hide">
+                                    <svg class="icon">
+                                        <use href="#icon-bandeja" />
+                                        <use class="icon-flecha" href="#icon-flecha-bandeja-bajar" />
+                                    </svg>
+                                    <span>Respaldar</span>
+                                </button>
+                                <button type="button" id="btn-local-restaurar">
+                                    <svg class="icon">
+                                        <use href="#icon-bandeja" />
+                                        <use class="icon-flecha" href="#icon-flecha-bandeja-subir" />
+                                    </svg>
+                                    <span>Restaurar</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="destino" id="destino-gist">
+                            <div class="destino-cabecera">
+                                <svg class="icon">
+                                    <use href="#icon-gist" />
+                                </svg>
+                                <span class="settings-list-text">
+                                    <span>GitHub Gist</span>
+                                    <span class="settings-list-desc" id="destino-gist-estado">Sin configurar</span>
+                                </span>
+                                <button type="button" class="destino-principal" id="btn-principal-gist"
+                                    aria-pressed="false" title="Usar como destino principal">Elegir</button>
+                            </div>
+                            <div class="destino-acciones">
+                                <button type="button" id="btn-gist-subir">
+                                    <svg class="icon">
+                                        <use href="#icon-nube" />
+                                        <use class="icon-flecha" href="#icon-flecha-nube-subir" />
+                                    </svg>
+                                    <span>Subir</span>
+                                </button>
+                                <button type="button" id="btn-gist-bajar">
+                                    <svg class="icon">
+                                        <use href="#icon-nube" />
+                                        <use class="icon-flecha" href="#icon-flecha-nube-bajar" />
+                                    </svg>
+                                    <span>Bajar</span>
+                                </button>
+                                <button type="button" id="btn-gist-configurar" class="gist-panel-toggle" aria-expanded="false"
+                                    aria-controls="panel-gist-conexion">
+                                    <svg class="icon">
+                                        <use href="#icon-settings" />
+                                    </svg>
+                                    <span>Conexión</span>
+                                </button>
+                            </div>
+                            <div class="collapsible destino-conexion gist-panel" id="panel-gist-conexion">
+                                <div class="collapsible-inner">
+                                    <div class="destino-conexion-contenido">
+                                        <p class="frase-nota gist-nota-privacidad">Un Gist secreto es oculto, no privado: cualquiera que tenga
+                                            el link puede abrirlo. Con una frase de cifrado, lo que vea no se puede leer.</p>
+                                        <div class="form-group">
+                                            <label for="gist-token">Personal Access Token</label>
+                                            <div class="input-with-btn">
+                                                <input type="password" id="gist-token" placeholder="ghp_xxxxxxxxxxxx"
+                                                    maxlength="256" autocomplete="off" />
+                                                <button class="time-btn" id="btn-toggle-token" type="button"
+                                                    title="Mostrar/ocultar token">
+                                                    <svg class="icon">
+                                                        <use href="#icon-eye" />
+                                                    </svg>
+                                                </button>
+                                                <button class="time-btn" id="btn-crear-token" type="button" title="Crear token en GitHub">
+                                                    <svg class="icon">
+                                                        <use href="#icon-plus" />
+                                                    </svg>
+                                                </button>
+                                            </div>
                                         </div>
+                                        <div class="form-group">
+                                            <label for="gist-id">Gist ID</label>
+                                            <div class="input-with-btn">
+                                                <input type="text" id="gist-id"
+                                                    placeholder="Dejar vacío para crear uno nuevo" maxlength="40"
+                                                    autocomplete="off" />
+                                                <button class="time-btn" id="btn-gist-abrir" type="button" title="Abrir en GitHub">
+                                                    <svg class="icon">
+                                                        <use href="#icon-external-link" />
+                                                    </svg>
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <button type="button" class="btn-edit" id="btn-gist-guardar">
+                                            <svg class="icon">
+                                                <use href="#icon-check" />
+                                            </svg>
+                                            Guardar
+                                        </button>
                                     </div>
-                                    <div class="form-group">
-                                        <label for="gist-id">Gist ID</label>
-                                        <div class="input-with-btn">
-                                            <input type="text" id="gist-id"
-                                                placeholder="Dejar vacío para crear uno nuevo" maxlength="40"
-                                                autocomplete="off" />
-                                            <button class="time-btn" id="btn-gist-abrir" title="Abrir en GitHub">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="destino" id="destino-drive">
+                            <div class="destino-cabecera">
+                                <svg class="icon">
+                                    <use href="#icon-drive" />
+                                </svg>
+                                <span class="settings-list-text">
+                                    <span>Google Drive</span>
+                                    <span class="settings-list-desc" id="destino-drive-estado">Sin conectar</span>
+                                </span>
+                                <button type="button" class="destino-principal" id="btn-principal-drive"
+                                    aria-pressed="false" title="Usar como destino principal">Elegir</button>
+                            </div>
+                            <div class="destino-acciones">
+                                <button type="button" id="btn-drive-subir">
+                                    <svg class="icon">
+                                        <use href="#icon-drive-base" />
+                                        <use class="icon-flecha" href="#icon-flecha-nube-subir" />
+                                    </svg>
+                                    <span>Subir</span>
+                                </button>
+                                <button type="button" id="btn-drive-bajar">
+                                    <svg class="icon">
+                                        <use href="#icon-drive-base" />
+                                        <use class="icon-flecha" href="#icon-flecha-nube-bajar" />
+                                    </svg>
+                                    <span>Bajar</span>
+                                </button>
+                                <button type="button" id="btn-drive-configurar" class="gist-panel-toggle" aria-expanded="false"
+                                    aria-controls="panel-drive-conexion">
+                                    <svg class="icon">
+                                        <use href="#icon-settings" />
+                                    </svg>
+                                    <span>Conexión</span>
+                                </button>
+                            </div>
+                            <div class="collapsible destino-conexion gist-panel" id="panel-drive-conexion">
+                                <div class="collapsible-inner">
+                                    <div class="destino-conexion-contenido">
+                                        <div class="settings-list">
+                                            <button type="button" id="btn-drive-cuenta">
                                                 <svg class="icon">
-                                                    <use href="#icon-external-link" />
+                                                    <use href="#icon-drive" />
+                                                </svg>
+                                                <span class="settings-list-text">
+                                                    <span>Cuenta de Google</span>
+                                                    <span class="settings-list-desc" id="drive-cuenta-resumen">Sin conectar</span>
+                                                    <span class="gist-valor" id="drive-cuenta-accion">Conectar</span>
+                                                </span>
+                                            </button>
+                                            <button type="button" id="btn-drive-elegir">
+                                                <svg class="icon">
+                                                    <use href="#icon-list" />
+                                                </svg>
+                                                <span class="settings-list-text">
+                                                    <span>Respaldo de este perfil</span>
+                                                    <span class="settings-list-desc" id="drive-archivo-resumen">Ninguno · se crea al subir</span>
+                                                </span>
+                                                <svg class="icon icon-indicator">
+                                                    <use href="#icon-chevron-right" />
                                                 </svg>
                                             </button>
                                         </div>
@@ -1568,63 +1814,125 @@
                     </div>
                 </div>
 
+                </div>
+                <div class="respaldo-col">
                 <div class="config-actions">
-                    <label>Automatización</label>
+                    <label>Cifrado (opcional)</label>
                     <div class="settings-list">
-                        <button id="btn-toggle-gist-backup">
+                        <button id="btn-sync-panel-cifrado" class="gist-panel-toggle" aria-expanded="false"
+                            aria-controls="sync-panel-cifrado">
                             <svg class="icon">
-                                <use href="#icon-cloud" />
+                                <use href="#icon-lock" />
                             </svg>
                             <span class="settings-list-text">
-                                <span>Sincronización automática</span>
-                                <span class="settings-list-desc" id="hint-gist-backup"></span>
-                                <span class="gist-valor" id="label-gist-backup">Sin automatizar</span>
-                            </span>
-                        </button>
-                        <button id="btn-toggle-gist-merge">
-                            <svg class="icon" id="icon-gist-merge">
-                                <use href="#icon-replace-swap" />
-                            </svg>
-                            <span class="settings-list-text">
-                                <span>Al bajar datos</span>
-                                <span class="settings-list-desc" id="desc-gist-merge"></span>
-                                <span class="gist-valor" id="hint-gist-merge">Reemplazar</span>
-                            </span>
-                        </button>
-                        <button id="btn-gist-panel-limites" class="gist-panel-toggle" aria-expanded="false"
-                            aria-controls="gist-panel-limites">
-                            <svg class="icon">
-                                <use href="#icon-clock" />
-                            </svg>
-                            <span class="settings-list-text">
-                                <span>Límites y horario</span>
-                                <span class="settings-list-desc" id="gist-limites-resumen">—</span>
+                                <span>Frase de cifrado</span>
+                                <span class="settings-list-desc" id="sync-cifrado-resumen">Sin cifrar</span>
                             </span>
                             <svg class="icon icon-indicator">
                                 <use href="#icon-chevron-right" />
                             </svg>
                         </button>
-                        <div class="gist-panel collapsible" id="gist-panel-limites">
+                        <div class="gist-panel collapsible" id="sync-panel-cifrado">
                             <div class="collapsible-inner">
                                 <div class="gist-panel-contenido">
-                                    <div id="gist-limite-sync">
+                                    <div class="form-group">
+                                        <label for="sync-frase">Frase (mínimo 20 caracteres)</label>
+                                        <div class="input-with-btn">
+                                            <input type="password" id="sync-frase" placeholder="Vacía = sin cifrar"
+                                                maxlength="200" autocomplete="off" spellcheck="false" />
+                                            <button class="time-btn" id="btn-sync-frase-ver" type="button" title="Mostrar/ocultar frase">
+                                                <svg class="icon">
+                                                    <use href="#icon-eye" />
+                                                </svg>
+                                            </button>
+                                            <button class="time-btn" id="btn-sync-frase-generar" type="button" title="Generar una frase al azar">
+                                                <svg class="icon">
+                                                    <use href="#icon-magic" />
+                                                </svg>
+                                            </button>
+                                        </div>
+                                        <p class="frase-nota">Con una frase, los datos se guardan cifrados. Si la perdés, no vas a poder acceder a ellos.</p>
+                                        <button type="button" class="btn-edit" id="btn-sync-frase-aplicar">
+                                            <svg class="icon">
+                                                <use href="#icon-check" />
+                                            </svg>
+                                            Aplicar
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <button id="btn-toggle-sync-recordar">
+                            <svg class="icon">
+                                <use href="#icon-lock-open" />
+                            </svg>
+                            <span class="settings-list-text">
+                                <span>Recordar en este navegador</span>
+                                <span class="settings-list-desc">Activado por defecto: la sincronización automática lo
+                                    necesita. Sin activar, la frase vale hasta cerrar la app.</span>
+                            </span>
+                            <span class="toggle-switch" aria-hidden="true"></span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="config-actions">
+                    <label>Automatización</label>
+                    <div class="settings-list">
+                        <button id="btn-toggle-sync-backup">
+                            <svg class="icon">
+                                <use href="#icon-cloud" />
+                            </svg>
+                            <span class="settings-list-text">
+                                <span>Sincronización automática</span>
+                                <span class="settings-list-desc" id="hint-sync-backup"></span>
+                                <span class="gist-valor" id="label-sync-backup">Sin automatizar</span>
+                            </span>
+                        </button>
+                        <button id="btn-toggle-sync-merge">
+                            <svg class="icon" id="icon-sync-merge">
+                                <use href="#icon-replace-swap" />
+                            </svg>
+                            <span class="settings-list-text">
+                                <span>Al bajar datos</span>
+                                <span class="settings-list-desc" id="desc-sync-merge"></span>
+                                <span class="gist-valor" id="hint-sync-merge">Reemplazar</span>
+                            </span>
+                        </button>
+                        <button id="btn-sync-panel-limites" class="gist-panel-toggle" aria-expanded="false"
+                            aria-controls="sync-panel-limites">
+                            <svg class="icon">
+                                <use href="#icon-clock" />
+                            </svg>
+                            <span class="settings-list-text">
+                                <span>Límites y horario</span>
+                                <span class="settings-list-desc" id="sync-limites-resumen">—</span>
+                            </span>
+                            <svg class="icon icon-indicator">
+                                <use href="#icon-chevron-right" />
+                            </svg>
+                        </button>
+                        <div class="gist-panel collapsible" id="sync-panel-limites">
+                            <div class="collapsible-inner">
+                                <div class="gist-panel-contenido">
+                                    <div id="sync-limite-sync">
                                         <div class="form-group">
-                                            <label id="gist-limite-label">Límite por hora</label>
+                                            <label id="sync-limite-label">Límite por hora</label>
                                             <div class="input-number-group input-number-group--embed">
-                                                <button id="btn-gist-limite-dec" class="btn-increment" type="button"
+                                                <button id="btn-sync-limite-dec" class="btn-increment" type="button"
                                                     title="Disminuir límite">-</button>
-                                                <span id="gist-limite-valor" class="input-number-display">0</span>
-                                                <button id="btn-gist-limite-inc" class="btn-increment" type="button"
+                                                <span id="sync-limite-valor" class="input-number-display">0</span>
+                                                <button id="btn-sync-limite-inc" class="btn-increment" type="button"
                                                     title="Incrementar límite">+</button>
                                             </div>
                                         </div>
                                     </div>
-                                    <div id="gist-rango-horario">
+                                    <div id="sync-rango-horario">
                                         <label>Desde</label>
-                                        <input type="text" id="gist-rango-desde" inputmode="numeric" maxlength="5"
+                                        <input type="text" id="sync-rango-desde" inputmode="numeric" maxlength="5"
                                             aria-label="Desde" />
                                         <label>Hasta</label>
-                                        <input type="text" id="gist-rango-hasta" inputmode="numeric" maxlength="5"
+                                        <input type="text" id="sync-rango-hasta" inputmode="numeric" maxlength="5"
                                             aria-label="Hasta" />
                                     </div>
                                 </div>
@@ -1632,37 +1940,46 @@
                         </div>
                     </div>
                 </div>
-
-                <div class="gist-acciones">
-                    <button id="btn-gist-subir">
-                        <svg class="icon">
-                                        <use href="#icon-nube" />
-                                        <use class="icon-flecha" href="#icon-flecha-nube-subir" />
-                                    </svg>
-                        <span>Subir</span>
-                    </button>
-                    <button id="btn-gist-bajar">
-                        <svg class="icon">
-                                        <use href="#icon-nube" />
-                                        <use class="icon-flecha" href="#icon-flecha-nube-bajar" />
-                                    </svg>
-                        <span>Bajar</span>
-                    </button>
+                </div>
                 </div>
             </div>
             <div class="modal-panel-footer">
                 <div class="btn-group">
-                    <button class="btn-export" id="btn-gist-guardar">
-                        <svg class="icon">
-                            <use href="#icon-check" />
-                        </svg>
-                        Guardar
-                    </button>
-                    <button class="btn-cancel" id="btn-gist-volver">
+                    <button class="btn-cancel" id="btn-respaldo-volver">
                         <svg class="icon">
                             <use href="#icon-back" />
                         </svg>
                         Volver
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal modal-scrollable" id="modal-drive-elegir" role="dialog" aria-modal="true"
+        aria-labelledby="modal-drive-elegir-titulo">
+        <div class="modal-content">
+            <div class="modal-panel-header">
+                <h3>
+                    <span class="modal-title-block">
+                        <svg class="icon">
+                            <use href="#icon-drive" />
+                        </svg>
+                        <span id="modal-drive-elegir-titulo">Respaldos en Drive</span>
+                    </span>
+                </h3>
+            </div>
+            <div class="modal-panel-body custom-scroll">
+                <p class="frase-nota" id="drive-elegir-motivo"></p>
+                <div class="settings-list" id="drive-elegir-lista"></div>
+            </div>
+            <div class="modal-panel-footer">
+                <div class="btn-group">
+                    <button class="btn-cancel" id="btn-drive-elegir-cancelar">
+                        <svg class="icon">
+                            <use href="#icon-cancelar" />
+                        </svg>
+                        Cancelar
                     </button>
                 </div>
             </div>
@@ -1906,10 +2223,23 @@
                         </div>
                     </div>
                 </div>
+                <div class="settings-list">
+                    <button id="btn-toggle-export-cifrar" type="button">
+                        <svg class="icon">
+                            <use href="#icon-lock" />
+                        </svg>
+                        <span class="settings-list-text">
+                            <span>Cifrar este archivo</span>
+                            <span class="settings-list-desc" id="export-cifrar-desc">Para restaurarlo hace falta la
+                                frase.</span>
+                        </span>
+                        <span class="toggle-switch" aria-hidden="true"></span>
+                    </button>
+                </div>
             </div>
             <div class="modal-panel-footer">
                 <div class="btn-group">
-                    <button class="btn-export">
+                    <button class="btn-export" id="btn-exportar-descargar">
                         <svg class="icon">
                             <use href="#icon-download" />
                         </svg>
@@ -2075,6 +2405,52 @@
         </div>
     </div>
 
+    <div class="modal modal-scrollable" id="modal-atajos" role="dialog" aria-modal="true"
+        aria-labelledby="modal-atajos-titulo">
+        <div class="modal-content">
+            <div class="modal-panel-header">
+                <h3 id="modal-atajos-titulo">
+                    <span class="modal-title-block">
+                        <svg class="icon">
+                            <use href="#icon-bolt" />
+                        </svg>
+                        Atajos
+                    </span>
+                    <span class="atajos-contador" id="atajos-contador" aria-live="polite"></span>
+                </h3>
+            </div>
+            <div class="modal-panel-body custom-scroll">
+                <div class="form-group">
+                    <div class="settings-list" id="lista-atajos-opciones"></div>
+                </div>
+                <div class="form-group">
+                    <div class="settings-list">
+                        <button type="button" id="btn-atajos-ocultar">
+                            <svg class="icon">
+                                <use href="#icon-x-circle" />
+                            </svg>
+                            <span class="settings-list-text">
+                                <span>Ocultar la tarjeta</span>
+                                <span class="settings-list-desc">Para volver a mostrarla: Perfiles → Ajustes → Tarjetas y
+                                    posición</span>
+                            </span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-panel-footer">
+                <div class="btn-group">
+                    <button class="btn-cancel">
+                        <svg class="icon">
+                            <use href="#icon-check" />
+                        </svg>
+                        Listo
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div class="modal modal-scrollable" id="modal-notificaciones" role="dialog" aria-modal="true"
         aria-labelledby="modal-notificaciones-titulo">
         <div class="modal-content">
@@ -2199,6 +2575,55 @@
             </div>
             <div class="modal-panel-footer">
                 <div class="btn-group">
+                    <button class="btn-cancel">
+                        <svg class="icon">
+                            <use href="#icon-back" />
+                        </svg>
+                        Volver
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal modal-scrollable" id="modal-verificar-feriados" role="dialog" aria-modal="true"
+        aria-labelledby="modal-verificar-feriados-titulo">
+        <div class="modal-content">
+            <div class="modal-panel-header">
+                <h3 id="modal-verificar-feriados-titulo">
+                    <span class="modal-title-block">
+                        <svg class="icon">
+                            <use href="#icon-calendar-simple" />
+                        </svg>
+                        Verificar feriados
+                    </span>
+                </h3>
+            </div>
+            <div class="modal-panel-body custom-scroll">
+                <div class="form-group">
+                    <label>Qué revisar</label>
+                    <div class="week-selector week-selector--opciones">
+                        <label class="day-checkbox">
+                            <input type="checkbox" id="verif-feriados-anteriores" checked>
+                            <span>Anteriores</span>
+                        </label>
+                        <label class="day-checkbox">
+                            <input type="checkbox" id="verif-feriados-proximos" checked>
+                            <span>Próximos del año</span>
+                        </label>
+                    </div>
+                </div>
+                <p class="settings-list-desc" id="verif-feriados-resumen"></p>
+                <div id="lista-verificar-feriados" class="perfil-list-container"></div>
+            </div>
+            <div class="modal-panel-footer">
+                <div class="btn-group">
+                    <button class="btn-edit" id="btn-aplicar-feriados">
+                        <svg class="icon">
+                            <use href="#icon-check" />
+                        </svg>
+                        <span id="btn-aplicar-feriados-texto">Aplicar</span>
+                    </button>
                     <button class="btn-cancel">
                         <svg class="icon">
                             <use href="#icon-back" />
@@ -2363,6 +2788,63 @@
             </div>
         </div>
     </div>
+    <div class="modal" id="modal-frase" role="dialog" aria-modal="true" aria-labelledby="modal-frase-titulo">
+        <div class="modal-content">
+            <div class="modal-panel-header">
+                <h3>
+                    <span class="modal-title-block">
+                        <svg class="icon">
+                            <use href="#icon-lock" />
+                        </svg>
+                        <span id="modal-frase-titulo">Contenido cifrado</span>
+                    </span>
+                </h3>
+            </div>
+            <div class="modal-panel-body">
+                <p class="frase-nota" id="modal-frase-motivo"></p>
+                <div class="form-group">
+                    <label for="frase-pedida">Frase de cifrado</label>
+                    <div class="input-with-btn">
+                        <input type="password" id="frase-pedida" maxlength="200" autocomplete="off"
+                            spellcheck="false" />
+                        <button class="time-btn" id="btn-frase-pedida-ver" type="button" title="Mostrar/ocultar frase">
+                                                <svg class="icon">
+                                                    <use href="#icon-eye" />
+                                                </svg>
+                                            </button>
+                    </div>
+                </div>
+                <div class="settings-list">
+                    <button id="btn-frase-recordar" type="button" aria-pressed="false">
+                        <svg class="icon">
+                            <use href="#icon-lock-open" />
+                        </svg>
+                        <span class="settings-list-text">
+                            <span>Recordar en este navegador</span>
+                            <span class="settings-list-desc" id="frase-recordar-desc"></span>
+                        </span>
+                        <span class="toggle-switch" aria-hidden="true"></span>
+                    </button>
+                </div>
+            </div>
+            <div class="modal-panel-footer">
+                <div class="btn-group">
+                    <button class="btn-export" id="btn-frase-aceptar">
+                        <svg class="icon">
+                            <use href="#icon-check" />
+                        </svg>
+                        Abrir
+                    </button>
+                    <button class="btn-cancel" id="btn-frase-cancelar">
+                        <svg class="icon">
+                            <use href="#icon-cancelar" />
+                        </svg>
+                        Cancelar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
     <div class="modal" id="modal-confirmar" role="dialog" aria-modal="true" aria-labelledby="modal-confirmar-titulo">
         <div class="modal-content">
             <div class="modal-panel-header">
@@ -2377,6 +2859,18 @@
             </div>
             <div class="modal-panel-body">
                 <p id="modal-confirmar-texto"></p>
+                <div class="settings-list hidden" id="modal-confirmar-opcion">
+                    <button id="modal-confirmar-casilla" type="button" aria-pressed="false">
+                        <svg class="icon">
+                            <use href="#icon-lock" />
+                        </svg>
+                        <span class="settings-list-text">
+                            <span id="modal-confirmar-casilla-titulo"></span>
+                            <span class="settings-list-desc" id="modal-confirmar-casilla-detalle"></span>
+                        </span>
+                        <span class="toggle-switch" aria-hidden="true"></span>
+                    </button>
+                </div>
             </div>
             <div class="modal-panel-footer">
                 <div class="btn-group">

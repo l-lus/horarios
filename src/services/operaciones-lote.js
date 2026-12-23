@@ -50,6 +50,60 @@ async function registrarDiaEspecial(fecha, tipo, notas = null) {
     return { ok: true };
 }
 
+/**
+ * Aplica de una vez (un solo guardado y un solo paso de deshacer) una lista de feriados y asuetos sobre los registros:
+ * agrega el día si no existe, actualiza la descripción si ya es de ese tipo y reemplaza el registro existente solo si `reemplazar` es true.
+ * @param {{ fecha: string, tipo: string, nota: string | null, reemplazar?: boolean }[]} acciones
+ */
+async function aplicarFeriados(acciones) {
+    if (acciones.some(a => !TiposRegistro.validarTipoPermitido(a.tipo))) return _rechazar('Tipo inválido');
+    if (!acciones.length) return _rechazar('No hay feriados para aplicar', 'info');
+    if (acciones.length > S.SECURITY_LIMITS.MAX_REGISTROS_POR_OPERACION) {
+        return _rechazar(`Máximo ${S.SECURITY_LIMITS.MAX_REGISTROS_POR_OPERACION} días por operación. Seleccionados: ${acciones.length}`);
+    }
+
+    const aAgregar = [], aActualizar = [], aReemplazar = [];
+    for (const a of acciones) {
+        if (!TiempoUtils.validarFecha(a.fecha)) continue;
+        const existente = EstadoApp.registroPorFecha(a.fecha);
+        if (!existente) aAgregar.push(a);
+        else if (TiposRegistro.obtenerTipoPorCodigo(existente.entrada, existente.salida)?.id === a.tipo) aActualizar.push({ a, existente });
+        else if (a.reemplazar) aReemplazar.push({ a, existente });
+    }
+    if (!aAgregar.length && !aActualizar.length && !aReemplazar.length) return _rechazar('No hay cambios para aplicar', 'info');
+    if (!EstadoApp._hayEspacioParaRegistros(aAgregar.length)) return _rechazar('Límite de registros alcanzado');
+
+    const ids = [];
+    const nuevoDia = a => {
+        const { entrada, salida } = /** @type {{ entrada: string, salida: string }} */ (TiposRegistro.obtenerCodigosPorTipo(a.tipo));   // tipo ya validado
+        const nuevo = EstadoApp._construirRegistro(a.fecha, entrada, salida);
+        const nota = S.normalizarNotas(a.nota);
+        if (nota) nuevo.notas = nota;
+        ids.push(nuevo.id);
+        return nuevo;
+    };
+
+    if (aReemplazar.length) {
+        const reemplazados = new Set(aReemplazar.map(x => x.existente));
+        EstadoApp._setRegistros(EstadoApp.registros().filter(r => !reemplazados.has(r)));
+    }
+    const registros = EstadoApp.registros();
+    [...aAgregar, ...aReemplazar.map(x => x.a)].forEach(a => registros.push(nuevoDia(a)));
+    aActualizar.forEach(({ a, existente }) => {
+        const nota = S.normalizarNotas(a.nota);
+        if (nota) existente.notas = nota; else delete existente.notas;
+        ids.push(existente.id);
+    });
+
+    EstadoApp.ordenarRegistros();
+    if (aReemplazar.length) EstadoApp.sincronizarPushHoy();
+    const total = aAgregar.length + aActualizar.length + aReemplazar.length;
+    const incluyeHoy = acciones.some(a => a.fecha === TiempoUtils.obtenerFechaHoy());
+    const saved = await Cambios.confirmarEnTarjeta(`verificar feriados (${TiempoUtils.contar(total, 'día')})`, ids, incluyeHoy);
+    if (!saved) return { error: ERROR_GUARDAR };   // el aviso ya lo dio el guardado
+    return { ok: true, agregados: aAgregar.length, actualizados: aActualizar.length, reemplazados: aReemplazar.length };
+}
+
 async function registrarVacacionesDirecto(desde, hasta, tipo) {
     const notify = EstadoApp._notify();
     const tipoConfig = TiposRegistro.obtenerTipoPorId(tipo);
@@ -109,4 +163,4 @@ async function borrarPeriodoDirecto(desde, hasta) {
     return { ok: true };
 }
 
-export const OperacionesLote = { registrarDiaEspecial, registrarVacacionesDirecto, borrarPeriodoDirecto };
+export const OperacionesLote = { registrarDiaEspecial, aplicarFeriados, registrarVacacionesDirecto, borrarPeriodoDirecto };

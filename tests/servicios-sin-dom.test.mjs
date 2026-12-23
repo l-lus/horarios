@@ -401,16 +401,16 @@ test('GestorPerfiles.guardarDatosPerfilActual conserva los campos del Gist con v
     const { GestorPerfiles: G } = await import('../src/services/gestor-perfiles.js');
     G.inicializar();
     const perfil = G.obtenerDatosPerfil();
-    Object.assign(perfil, { gistId: 'abc', gistAutoSync: 0, gistSyncCount_subir: 0, gistLastSync: '', gistRangoDesde: null, otro: 1 });
+    Object.assign(perfil, { gistId: 'abc', syncAuto: 0, syncCount_subir: 0, gistLastSync: '', syncRangoDesde: null, otro: 1 });
     G.guardarDatosPerfilActual();
     const guardado = G.obtenerDatosPerfil();
     assert.equal(guardado.gistId, 'abc');
-    assert.equal(guardado.gistAutoSync, 0);
-    assert.equal(guardado.gistSyncCount_subir, 0);
+    assert.equal(guardado.syncAuto, 0);
+    assert.equal(guardado.syncCount_subir, 0);
     assert.equal('gistLastSync' in guardado, false);
-    assert.equal('gistRangoDesde' in guardado, false);
+    assert.equal('syncRangoDesde' in guardado, false);
     assert.equal('otro' in guardado, false);
-    G.CAMPOS_GIST_PERFIL.forEach(k => delete guardado[k]);
+    ['gistId', ...G.CAMPOS_SYNC].forEach(k => delete guardado[k]);
     G.guardarDatosPerfilActual();
 });
 
@@ -749,4 +749,167 @@ test('OperacionesLote.registrarDiaEspecial: la descripción opcional queda en la
     } finally {
         EstadoApp._setRegistros([]);
     }
+});
+
+test('FeriadosAR: analiza el catálogo contra los registros y aplica agregar, actualizar y reemplazar en un solo guardado', async () => {
+    const { FeriadosAR } = await import('../src/services/feriados-ar.js');
+    const { EstadoApp } = await import('../src/services/estado-app.js');
+    const { GestorPerfiles } = await import('../src/services/gestor-perfiles.js');
+    const { TiposRegistro } = await import('../src/services/tipos-registro.js');
+    GestorPerfiles.inicializar();
+    EstadoApp.configurarNotificaciones({ avisarFichaje: () => { }, mostrarToast: () => { }, actualizarUI: () => { }, forzarVista: (_v, fn) => fn() });
+    const { entrada: cod } = TiposRegistro.obtenerCodigosPorTipo('feriado');
+    const feriadoCon = (fecha, notas) => {
+        const r = EstadoApp._construirRegistro(fecha, cod, cod);
+        if (notas) r.notas = notas;
+        return r;
+    };
+    EstadoApp._setRegistros([
+        feriadoCon('2026-01-01', 'Año Nuevo'),                              // al día
+        feriadoCon('2026-02-17'),                                           // feriado sin descripción
+        EstadoApp._construirRegistro('2026-02-16', '09:00', '17:00'),       // jornada: conflicto
+    ]);
+    try {
+        const items = FeriadosAR.analizar({ anteriores: true, proximos: false });
+        const estado = f => items.find(i => i.fecha === f)?.estado;
+        assert.equal(estado('2026-01-01'), undefined, 'un feriado con su descripción no se ofrece');
+        assert.equal(estado('2026-02-17'), 'actualizar');
+        assert.equal(estado('2026-02-16'), 'conflicto');
+        assert.equal(estado('2026-03-23'), 'agregar');
+        assert.ok(items.every((i, k) => k === 0 || items[k - 1].fecha <= i.fecha), 'ordenados por fecha');
+        assert.equal(FeriadosAR.analizar({ anteriores: false, proximos: false }).length, 0);
+
+        // Un conflicto sin "reemplazar" no se toca
+        assert.ok('error' in await FeriadosAR.aplicar([{ fecha: '2026-02-16' }]));
+        assert.equal(EstadoApp.registroPorFecha('2026-02-16').entrada, '09:00');
+
+        const res = await FeriadosAR.aplicar([{ fecha: '2026-02-16', reemplazar: true }, { fecha: '2026-02-17' }, { fecha: '2026-03-23' }]);
+        assert.deepEqual(res, { ok: true, agregados: 1, actualizados: 1, reemplazados: 1 });
+        const porFecha = f => EstadoApp.registroPorFecha(f);
+        assert.equal(porFecha('2026-02-16').entrada, cod);
+        assert.equal(porFecha('2026-02-16').notas, 'Carnaval');
+        assert.equal(porFecha('2026-02-17').notas, 'Carnaval');
+        assert.equal(porFecha('2026-03-23').notas, 'Puente Turístico');
+        assert.equal(EstadoApp.registros().filter(r => r.fecha === '2026-02-16').length, 1, 'el reemplazo no deja duplicados');
+        assert.equal(FeriadosAR.analizar({ anteriores: true, proximos: false }).some(i => ['2026-02-16', '2026-02-17', '2026-03-23'].includes(i.fecha)), false);
+    } finally {
+        EstadoApp._setRegistros([]);
+    }
+});
+
+test('FeriadosAR: un asueto del catálogo se agrega como Asueto y un feriado en esa fecha queda como conflicto', async () => {
+    const { FeriadosAR } = await import('../src/services/feriados-ar.js');
+    const { EstadoApp } = await import('../src/services/estado-app.js');
+    const { TiposRegistro } = await import('../src/services/tipos-registro.js');
+    const asueto = TiposRegistro.obtenerCodigosPorTipo('asueto').entrada;
+    const feriado = TiposRegistro.obtenerCodigosPorTipo('feriado').entrada;
+    EstadoApp._setRegistros([EstadoApp._construirRegistro('2026-12-31', feriado, feriado)]);
+    try {
+        const item = f => FeriadosAR.analizar().find(i => i.fecha === f);
+        assert.equal(item('2026-12-24')?.tipo, 'asueto');
+        assert.equal(item('2026-12-31')?.estado, 'conflicto');
+        const res = await FeriadosAR.aplicar([{ fecha: '2026-12-24' }, { fecha: '2026-12-31', reemplazar: true }]);
+        assert.deepEqual(res, { ok: true, agregados: 1, actualizados: 0, reemplazados: 1 });
+        assert.equal(EstadoApp.registroPorFecha('2026-12-24').entrada, asueto);
+        assert.equal(EstadoApp.registroPorFecha('2026-12-31').entrada, asueto);
+        assert.equal(item('2026-12-24'), undefined);
+    } finally {
+        EstadoApp._setRegistros([]);
+    }
+});
+
+test('GestionDatos.borrarTodoHistorial: la frase, las conexiones y el vínculo del perfil activo solo se olvidan si se marca la casilla; los otros perfiles conservan el suyo', async (t) => {
+    const sesion = new Map();
+    globalThis.sessionStorage = { getItem: k => (sesion.has(k) ? sesion.get(k) : null), setItem: (k, v) => sesion.set(k, String(v)), removeItem: k => sesion.delete(k) };
+    t.after(() => { delete globalThis.sessionStorage; });
+    const fetchReal = globalThis.fetch;
+    const revocados = [];
+    globalThis.fetch = async (url) => { revocados.push(String(url)); return new Response('{}', { status: 200 }); };
+    t.after(() => { globalThis.fetch = fetchReal; });
+
+    const { GestionDatos: D } = await import('../src/services/gestion-datos.js');
+    const { EstadoApp } = await import('../src/services/estado-app.js');
+    const { GestorPerfiles } = await import('../src/services/gestor-perfiles.js');
+    const { FraseCifrado } = await import('../src/services/frase-cifrado.js');
+    const { SincronizacionGist } = await import('../src/services/sincronizacion-gist.js');
+    const { SincronizacionDrive } = await import('../src/services/sincronizacion-drive.js');
+    const { Almacenamiento } = await import('../src/core/almacenamiento.js');
+    const { STORAGE_KEYS } = await import('../src/core/constantes.js');
+    const { Recarga } = await import('../src/core/recarga.js');
+    GestorPerfiles.inicializar();
+    let recargas = 0;
+    Recarga.definirManejador(() => { recargas++; });
+
+    // otro perfil con su propio vínculo: no se restablece, así que lo conserva
+    const otro = GestorPerfiles.crearPerfil('Otro perfil para restablecer');
+    assert.ok(!('error' in otro));
+    const datosOtro = Object.values(GestorPerfiles.obtenerTodosPerfiles()).find(p => p !== GestorPerfiles.obtenerDatosPerfil() && p.nombre === 'Otro perfil para restablecer');
+    assert.ok(datosOtro, 'existe el otro perfil');
+    Object.assign(datosOtro, { gistId: 'b'.repeat(32), gistCifrado: true, driveFileId: '1OtroArchivoDeDriveDePrueba', driveCifrado: true });
+    const VINCULO = { gistId: 'a'.repeat(32), gistCifrado: true, gistLastSync: 1, driveFileId: '1AbCdEfGhIjKlMnOpQrStUv', driveArchivoNombre: 'horarios.json', driveCifrado: true, driveLastSync: 1 };
+    const vinculo = () => Object.fromEntries(Object.keys(VINCULO).filter(k => k in GestorPerfiles.obtenerDatosPerfil()).map(k => [k, GestorPerfiles.obtenerDatosPerfil()[k]]));
+
+    const conectarTodo = () => {
+        FraseCifrado.guardar('cielo-ventana-montaña-río-sombra', true);
+        SincronizacionGist.saveCredentials(`ghp_${'a'.repeat(36)}`, '');   // con '' borra el gistId: por eso el vínculo se carga después
+        Object.assign(GestorPerfiles.obtenerDatosPerfil(), VINCULO);
+        Almacenamiento.setItem(STORAGE_KEYS.DRIVE_REFRESH_TOKEN, '1//0gRefreshTokenDePrueba-abc_def');
+    };
+    /** @type {any[]} */
+    const preguntas = [];
+    const responder = (respuesta) => EstadoApp.configurarNotificaciones({
+        confirmarModal: async () => { preguntas.push('simple'); return true; },
+        confirmarConCasilla: async (_t, _l, _i, { casilla }) => { preguntas.push(casilla); return respuesta; },
+        actualizarUI: () => { }, mostrarToast: () => { }, forzarVista: (_v, fn) => fn(),
+    });
+
+    // Casilla sin marcar: el perfil se restablece y lo de la app queda
+    conectarTodo();
+    responder({ confirmado: true, marcada: false });
+    await D.borrarTodoHistorial();
+    assert.match(preguntas.at(-1).detalle, /la frase de cifrado, GitHub Gist y Google Drive/);
+    assert.equal(recargas, 1);
+    assert.ok(FraseCifrado.actual() && SincronizacionGist.conectado() && SincronizacionDrive.conectado(), 'sin marcar no se olvida nada');
+    assert.deepEqual(Object.keys(vinculo()).sort(), ['driveArchivoNombre', 'driveCifrado', 'driveFileId', 'gistCifrado', 'gistId'], 'sin marcar el vínculo queda (solo se borran las fechas de sincronización)');
+
+    // Cancelar no toca nada ni recarga
+    responder({ confirmado: false, marcada: false });
+    await D.borrarTodoHistorial();
+    assert.equal(recargas, 1);
+    assert.ok(FraseCifrado.actual() && SincronizacionGist.conectado() && SincronizacionDrive.conectado());
+
+    // Marcada: se olvidan la frase, el token de GitHub y la cuenta de Drive (con revocación en Google)
+    responder({ confirmado: true, marcada: true });
+    await D.borrarTodoHistorial();
+    assert.equal(recargas, 2);
+    assert.equal(FraseCifrado.actual(), '');
+    assert.equal(SincronizacionGist.conectado(), false);
+    assert.equal(SincronizacionDrive.conectado(), false);
+    assert.ok(revocados.some(u => u.includes('/api/oauth/google/revoke')), 'Drive pide revocar el permiso');
+    assert.deepEqual(vinculo(), {}, 'el perfil restablecido deja de apuntar a su Gist y a su archivo de Drive');
+    assert.equal(datosOtro.gistId, 'b'.repeat(32), 'el otro perfil conserva su Gist');
+    assert.equal(datosOtro.driveFileId, '1OtroArchivoDeDriveDePrueba', 'y su archivo de Drive');
+    assert.equal(datosOtro.gistCifrado && datosOtro.driveCifrado, true, 'y sus marcas de cifrado');
+
+    // Sin nada guardado no hay casilla: se usa la confirmación de siempre
+    const antes = preguntas.length;
+    await D.borrarTodoHistorial();
+    assert.equal(preguntas.length, antes + 1);
+    assert.equal(preguntas.at(-1), 'simple');
+});
+
+test('Preferencias del aviso: el valor viejo de toda la instalación pasa al perfil la primera vez que se lee', async () => {
+    const { Preferencias } = await import('../src/core/preferencias.js');
+    const { STORAGE_KEYS } = await import('../src/core/constantes.js');
+    const { Almacenamiento } = await import('../src/core/almacenamiento.js');
+    const { GestorPerfiles } = await import('../src/services/gestor-perfiles.js');
+    GestorPerfiles.inicializar();
+    const clave = STORAGE_KEYS.PUSH_USAR_BUFFER_SEMANAL;
+    Almacenamiento.removeItem(clave, true);
+    Almacenamiento.setItem(clave, true, false);
+    assert.equal(Preferencias.PUSH_USAR_BUFFER_SEMANAL.get(), true);
+    assert.equal(Almacenamiento.getItem(clave, null, false), null, 'el valor global se borra');
+    assert.equal(Almacenamiento.getItem(clave, null, true), 'true', 'y queda en el perfil');
+    Preferencias.PUSH_USAR_BUFFER_SEMANAL.set(false);
+    assert.equal(Preferencias.PUSH_USAR_BUFFER_SEMANAL.get(), false);
 });

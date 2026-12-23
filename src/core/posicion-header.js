@@ -1,13 +1,15 @@
 import { STORAGE_KEYS, CORTES_LAYOUT } from './constantes.js';
 import { Almacenamiento } from './almacenamiento.js';
 import { EventosApp } from './eventos.js';
+import { catalogoCiclico } from './catalogo.js';
+import { esEscritorio } from './dom.js';
 
 // ====================================================================
 // POSICIÓN DEL ENCABEZADO
 // ====================================================================
 // Dónde va el encabezado: el CSS solo mira <html data-header-pos="top|bottom|left|right"> (lo pone tema-inicial.js antes del primer pintado y lo mantiene este módulo).
 // En PC puede ir arriba, abajo o a un costado; en móvil solo arriba o abajo. Cada modo guarda la suya (como el orden de las tarjetas) y se avisa
-// con 'header:posicion' cada vez que la posición que se ve cambia, para que se vuelvan a medir los desplazamientos (ver ui/base.js).
+// con 'header:posicion' cada vez que la posición que se ve cambia, para que se vuelvan a medir los desplazamientos (ver ui/historico.js).
 // Mientras se lo arrastra (ver ui/header-posicion.js) la posición se muestra en vivo sin guardarla: `previsualizar` la pone y `restaurar` vuelve a la guardada.
 export const POSICIONES_HEADER = Object.freeze([
     { id: 'top', label: 'Arriba' },
@@ -19,9 +21,7 @@ export const POSICIONES_HEADER = Object.freeze([
 const ID_POR_DEFECTO = 'top';
 const _IDS_MOVIL = Object.freeze(['top', 'bottom']);
 
-/** Mismo corte que el CSS y que el orden de las tarjetas (@media min-width: 1024px). */
-const _consulta = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(CORTES_LAYOUT.ESCRITORIO) : null;
-const _esEscritorio = () => !!_consulta && _consulta.matches;
+const _esEscritorio = esEscritorio;
 
 /** Ids de posición que valen en PC (todas) o en móvil (arriba y abajo). */
 export function posicionesPermitidas(escritorio) {
@@ -33,9 +33,7 @@ export function normalizarPosicion(id, escritorio) {
     return posicionesPermitidas(escritorio).includes(id) ? id : ID_POR_DEFECTO;
 }
 
-export function etiquetaPosicion(id) {
-    return (POSICIONES_HEADER.find(p => p.id === id) ?? POSICIONES_HEADER[0]).label;
-}
+export const etiquetaPosicion = catalogoCiclico(POSICIONES_HEADER).etiqueta;
 
 const _clave = (escritorio) => (escritorio ? STORAGE_KEYS.POSICION_HEADER : STORAGE_KEYS.POSICION_HEADER_MOVIL);
 
@@ -94,7 +92,7 @@ function altoSuperior() {
 function init() {
     _aplicar();
     // Al cruzar el corte (girar la pantalla, redimensionar) vale la posición del otro modo
-    if (_consulta) _consulta.addEventListener('change', _aplicar);
+    if (typeof window !== 'undefined') window.matchMedia?.(CORTES_LAYOUT.ESCRITORIO).addEventListener('change', _aplicar);
 }
 
 export const PosicionHeader = { init, actual, guardada, fijar, setPosicion, previsualizar, restaurar, altoSuperior };

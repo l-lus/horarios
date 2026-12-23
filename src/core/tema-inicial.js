@@ -6,12 +6,12 @@ if (window.top !== window.self) {
     try { /** @type {Window} */ (window.top).location = window.self.location.href; } catch (e) { /* sin acceso al almacenamiento o a window.top: se usan los valores por defecto */ }
 }
 
-// Listas válidas (copias de TEMAS en ui/gestor-temas.js, de ESTILOS_CALENDARIO en core/estilo-calendario.js y de POSICIONES_HEADER en core/posicion-header.js: este
+// Listas válidas (copias de TEMAS y ENFASIS en ui/gestor-temas.js y de POSICIONES_HEADER en core/posicion-header.js: este
 // script clásico no puede importar módulos; tests/architecture.test.mjs verifica que coincidan). Un valor guardado
 // que no esté en la lista se trata como el valor por defecto, igual que hacen esos módulos.
 var TEMAS_VALIDOS = ['light', 'dark', 'medianoche', 'pink', 'green', 'blue', 'lilac', 'crema'];
+var ENFASIS_VALIDOS = ['predeterminado', 'lima', 'naranja', 'neutro', 'violeta', 'azul', 'rosa', 'turquesa'];
 var POSICIONES_HEADER_VALIDAS = ['top', 'bottom', 'left', 'right'];
-var ESTILOS_CALENDARIO_VALIDOS = ['legacy', 'relleno-aro', 'cuadrado-aro', 'aro-tinte', 'aro-grueso', 'contorno-brillo', 'subrayado', 'punto'];
 
 (function () {
     try {
@@ -33,11 +33,27 @@ var ESTILOS_CALENDARIO_VALIDOS = ['legacy', 'relleno-aro', 'cuadrado-aro', 'aro-
     } catch (e) { /* sin acceso al almacenamiento o a window.top: se usan los valores por defecto */ }
 }());
 
-// Estilo de los días del calendario (ver EstiloCalendario): el CSS solo mira <html data-estilo-calendario>; sin valor guardado queda el original ('legacy').
+// Énfasis de color (ver GestorTemas): el CSS solo mira <html data-enfasis>; sin valor guardado (o inválido, o 'predeterminado') no se pone nada.
 (function () {
     try {
-        var e = localStorage.getItem('horarios_estiloCalendario') || 'legacy';
-        document.documentElement.setAttribute('data-estilo-calendario', ESTILOS_CALENDARIO_VALIDOS.indexOf(e) === -1 ? 'legacy' : e);
+        // Es del perfil activo ('horarios_enfasis_<perfil>'); la clave sin perfil es la de antes de que fuera por perfil (ver GestorTemas.migrarEnfasisLegado)
+        var perfil = localStorage.getItem('horarios_perfilActivo') || 'default';
+        var e = localStorage.getItem('horarios_enfasis_' + perfil);
+        if (e === null) e = localStorage.getItem('horarios_enfasis');
+        if (e !== null && e !== 'predeterminado' && ENFASIS_VALIDOS.indexOf(e) !== -1) document.documentElement.setAttribute('data-enfasis', e);
+    } catch (err) { /* sin acceso al almacenamiento o a window.top: se usan los valores por defecto */ }
+}());
+
+// Estilo de los días del calendario: EstiloCalendario deja guardados los tres atributos ya resueltos ("estilo familia variante"), así este
+// script no repite sus catálogos ni sus conversiones. Sin nada guardado (o con algo que no tiene forma de ids), el de por defecto: Redondeado + Relleno.
+(function () {
+    try {
+        var partes = (localStorage.getItem('horarios_calendarioAtributos') || '').split(' ');
+        var validos = partes.length === 3 && partes.every(function (p) { return /^[a-z][a-z-]{0,29}$/.test(p); });
+        if (!validos) partes = ['redondeado', 'aro', 'legacy'];
+        document.documentElement.setAttribute('data-estilo-calendario', partes[0]);
+        document.documentElement.setAttribute('data-familia-calendario', partes[1]);
+        document.documentElement.setAttribute('data-variante-calendario', partes[2]);
     } catch (err) { /* sin acceso al almacenamiento o a window.top: se usan los valores por defecto */ }
 }());
 

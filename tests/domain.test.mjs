@@ -297,7 +297,7 @@ test('ImportarExportar: exportación, validación y restauración de flags de co
         posicionHeader: 'top',
         posicionHeaderMovil: 'top',
         hoverPopupCalendario: false,
-        ruedaCalendario: true,
+        ruedaCalendario: false,
         persistirTarjetas: true,
         fondoCard: 'golden-gate',
         enfasis: 'predeterminado',
@@ -323,7 +323,7 @@ test('ImportarExportar: la apariencia (estilo del calendario, fondo, formato cor
     assert.ok(STORAGE_KEYS.FONDO_CARD in exportado, 'el fondo de la tarjeta falta en el respaldo');
 
     const base = { diasHabiles: [1, 2, 3, 4, 5], horasDiarias: 8 };
-    const cambios = { estiloCalendario: 'minimo', estiloCalendarioVarianteMinimo: 'punto', fondoCard: 'ninguno', enfasis: 'rosa', formatoCortoStats: true, hoverPopupCalendario: true, ruedaCalendario: false, persistirTarjetas: false };
+    const cambios = { estiloCalendario: 'minimo', estiloCalendarioVarianteMinimo: 'punto', fondoCard: 'ninguno', enfasis: 'rosa', formatoCortoStats: true, hoverPopupCalendario: true, ruedaCalendario: true, persistirTarjetas: false };
     assert.equal(ImportarExportar.validarCamposConfigImport({ ...base, ...cambios }), true);
     assert.equal(ImportarExportar.validarCamposConfigImport({ ...base, estiloCalendario: 'inexistente' }), false);
     assert.equal(ImportarExportar.validarCamposConfigImport({ ...base, estiloCalendarioVarianteMinimo: 'aro-tinte' }), false, 'una variante de otra familia');
@@ -351,7 +351,7 @@ test('ImportarExportar: la apariencia (estilo del calendario, fondo, formato cor
     assert.equal(Almacenamiento.getItem(STORAGE_KEYS.ENFASIS, null), null, 'y no en la clave del dispositivo');
     assert.equal(Almacenamiento.getBoolean(STORAGE_KEYS.FORMATO_CORTO_STATS, false), true);
     assert.equal(Almacenamiento.getBoolean(STORAGE_KEYS.HOVER_POPUP, false), true);
-    assert.equal(Almacenamiento.getBoolean(STORAGE_KEYS.RUEDA_CALENDARIO, true), false);
+    assert.equal(Almacenamiento.getBoolean(STORAGE_KEYS.RUEDA_CALENDARIO, false), true);
     assert.equal(Almacenamiento.getBoolean(STORAGE_KEYS.PERSISTIR_TARJETAS, true), false);
 
     // un respaldo sin esos campos (versiones anteriores) no los toca
@@ -370,7 +370,7 @@ test('ImportarExportar: la apariencia (estilo del calendario, fondo, formato cor
     assert.equal(Almacenamiento.getItem(STORAGE_KEYS.FONDO_CARD, null, true), 'ninguno');
 
     // se deja como estaba para no alterar los demás tests
-    ImportarExportar.aplicarConfigImportada({ ...base, estiloCalendario: 'redondeado', estiloCalendarioVarianteAro: 'legacy', estiloCalendarioVarianteMinimo: 'subrayado', fondoCard: 'golden-gate', formatoCortoStats: false, hoverPopupCalendario: false, ruedaCalendario: true, persistirTarjetas: true });
+    ImportarExportar.aplicarConfigImportada({ ...base, estiloCalendario: 'redondeado', estiloCalendarioVarianteAro: 'legacy', estiloCalendarioVarianteMinimo: 'subrayado', fondoCard: 'golden-gate', formatoCortoStats: false, hoverPopupCalendario: false, ruedaCalendario: false, persistirTarjetas: true });
     CLAVES_AJUSTES_INSTALACION.forEach(k => Almacenamiento.removeItem(k));
     Almacenamiento.removeItem(STORAGE_KEYS.FONDO_CARD, true);
     Almacenamiento.removeItem(STORAGE_KEYS.ENFASIS, true);

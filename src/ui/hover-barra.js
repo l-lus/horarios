@@ -1,4 +1,5 @@
 import { $, CONSULTA_PUNTERO_FINO } from '../core/dom.js';
+import { DEMORA_HOVER_MS } from '../core/constantes.js';
 import { CicloStats } from './tarjeta-ciclo-stats.js';
 import { FocoHitos } from './foco-hitos.js';
 
@@ -33,6 +34,10 @@ let _semana = null;
 let _textos = null;
 let _tipoDiario = '';
 let _diaSemana = '';
+/** Día que espera a que el cursor se quede quieto en él para mostrarse */
+let _diaPendiente = '';
+/** @type {ReturnType<typeof setTimeout> | undefined} */
+let _timerDia;
 
 /**
  * La tarjeta de fichaje avisa los datos de la vista semanal (o null en otra vista) en cada render, y cómo escribir y restaurar el número y el mensaje.
@@ -58,7 +63,13 @@ function _salirDeHito() {
     CicloStats.soltarFase();
 }
 
+function _cancelarPendiente() {
+    clearTimeout(_timerDia);
+    _diaPendiente = '';
+}
+
 function _salirDeDia() {
+    _cancelarPendiente();
     if (!_diaSemana) return;
     _diaSemana = '';
     FocoHitos.enfocarDia(null);
@@ -91,8 +102,22 @@ function _sobreSemana(e, pista) {
     }
     const hito = hitos[idx];
     if (!hito?.hover || (idx >= 0 && (idx === 0 ? 0 : hitos[idx - 1].fraccion) >= fin)) { _salirDeDia(); return; }
-    if (hito.fecha === _diaSemana) return;
-    _diaSemana = hito.fecha;
+    if (hito.fecha === _diaSemana) { _cancelarPendiente(); return; }
+    if (hito.fecha === _diaPendiente) return;
+    _cancelarPendiente();
+    _diaPendiente = hito.fecha;
+    _timerDia = setTimeout(() => _mostrarDia(_diaPendiente), DEMORA_HOVER_MS);
+}
+
+function _mostrarDia(fecha) {
+    _diaPendiente = '';
+    if (!_semana || !_textos) return;
+    // se busca de nuevo: un render pudo cambiar los datos durante la espera
+    const { hitos, fin } = _semana;
+    const idx = hitos.findIndex(h => h.fecha === fecha);
+    const hito = hitos[idx];
+    if (!hito?.hover) return;
+    _diaSemana = fecha;
     const desde = idx === 0 ? 0 : hitos[idx - 1].fraccion;
     FocoHitos.enfocarDia(hito.fecha, { desde: desde / fin, hasta: Math.min(1, hito.fraccion / fin) });
     _textos.mostrar(hito.hover.stats, hito.hover.mensaje);

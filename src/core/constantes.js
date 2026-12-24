@@ -124,6 +124,10 @@ export const TOAST_MS = Object.freeze({
     AVISO: 5000,
 });
 
+// Espera (ms) con el cursor quieto sobre un día antes de mostrar sus datos (popup del calendario y barra semanal):
+// al pasar rápido por encima no se carga nada
+export const DEMORA_HOVER_MS = 150;
+
 // Demora (ms) de las tareas que se lanzan al arrancar la app, para no competir con el primer render
 export const DEMORA_ARRANQUE_MS = Object.freeze({
     AUTO_SYNC: 2000,

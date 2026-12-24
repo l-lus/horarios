@@ -1,3 +1,4 @@
+import { DEMORA_HOVER_MS } from '../core/constantes.js';
 import { esPunteroFino } from '../core/dom.js';
 import { Preferencias } from '../core/preferencias.js';
 import { TiempoUtils } from '../core/tiempo-utils.js';
@@ -306,7 +307,7 @@ function _popupCalendarioHover(event, registroId, asignaciones = null) {
     _popupCalendarioHoverTimer = setTimeout(() => {
         _popupCalendarioEsHover = true;
         _popupCalendario(event, registroId, asignaciones);
-    }, 150);
+    }, DEMORA_HOVER_MS);
 }
 
 /** @param {any} [asignaciones] */

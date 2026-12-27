@@ -152,7 +152,7 @@ function _palabraEstadoDia(d) {
 
 // Barra semanal con hint integrado. La pista completa es el objetivo semanal y cada día ocupa un tramo proporcional a las horas que trabajó, relleno entero con el color de su estado:
 // un día corto no deja hueco (queda más angosto) y lo que falta de la semana es el espacio vacío al final. Si se trabajó más que el objetivo, la pista se estira hasta lo trabajado (todo entra y la barra queda llena).
-// Los días futuros no entran, salvo hoy aunque todavía no tenga registro. Los días sin horas (especial, sin salida, sin registro) ocupan un tramo fijo y chico para poder marcarlos;
+// Los días futuros no entran, salvo hoy aunque todavía no tenga registro. Un día especial sin horas ocupa un tramo del tamaño del objetivo diario; sin salida y sin registro, uno fijo y chico para poder marcarlos;
 // los seguidos del mismo tipo (sin registro, o especiales del mismo tipo: asueto y feriado comparten color pero van aparte) se fusionan en un solo hito con rango (L–X). Hoy nunca se fusiona: lleva el badge.
 // Cada hito trae su sigla (lun, mar...) y su inicial (L, M, X...) para que el dibujo use la que entre mejor.
 // Qué dice el número grande al pasar el cursor por un día sin horas: su tipo (con el emoji, en un día especial)
@@ -199,7 +199,8 @@ function _franjasSemana(todosLosDias, horasDiarias, objetivoSemana, hoy) {
     const tipoFusion = d => esHoy(d) ? null
         : d.estado === ESTADO_DIA.SIN_REGISTRO || d.estado === ESTADO_DIA.FUTURO ? d.estado
             : d.estado === ESTADO_DIA.ESPECIAL ? `${ESTADO_DIA.ESPECIAL}-${d.especial}-${d.etiqueta}` : null;
-    const pesos = diasSemana.map(d => conHoras(d) ? d.total : _PESO_DIA_SIN_HORAS);
+    // un día especial sin horas ocupa lo que un día de objetivo: está cubierto. "Sin registro" y "sin salida" son datos que faltan y quedan angostos
+    const pesos = diasSemana.map(d => conHoras(d) ? d.total : d.estado === ESTADO_DIA.ESPECIAL ? horasDiarias : _PESO_DIA_SIN_HORAS);
     const horasTrabajadas = diasSemana.reduce((acc, d, i) => acc + (conHoras(d) ? pesos[i] : 0), 0);
     const fijos = diasSemana.reduce((acc, d, i) => acc + (conHoras(d) ? 0 : pesos[i]), 0);
     const total = Math.max(objetivoSemana > 0 ? objetivoSemana : 0, horasTrabajadas) + fijos;

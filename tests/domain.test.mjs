@@ -559,16 +559,16 @@ test('TarjetaFichajeVista: derivarVistaHoy y derivarVistaSemana marcan estado ce
     });
     // el relleno solo existe si el hint integrado está activo (por defecto lo está)
     assert.ok(vistaFranjas.tramosSemana, 'con el hint integrado hay franjas');
-    // pista = objetivo (35) + 3 tramos fijos de 1 h (mié, jue, vie) = 38; el futuro (sáb) no entra
-    const f = n => Number((n / 38).toFixed(4));
+    // pista = objetivo (35) + mié especial (un día de objetivo, 7) + 2 tramos fijos de 1 h (jue, vie) = 44; el futuro (sáb) no entra
+    const f = n => Number((n / 44).toFixed(4));
     assert.deepEqual(vistaFranjas.tramosSemana.map(t => [t.color, Number(t.desde.toFixed(4)), Number(t.hasta.toFixed(4))]), [
         ['green', 0, f(7)],
         ['red', f(7), f(10.5)],
-        ['purple', f(10.5), f(11.5)]
+        ['purple', f(10.5), f(17.5)]
     ]);
     // los días seguidos del mismo tipo se fusionan: jue–vie (sin registro) es un solo hito; cada hito trae también su inicial para móviles (L M X J V S D)
     assert.deepEqual(vistaFranjas.hitosSemana.map(h => [h.sigla, h.inicial, Number(h.fraccion.toFixed(4))]), [
-        ['lun', 'L', f(7)], ['mar', 'M', f(10.5)], ['mié', 'X', f(11.5)], ['jue–vie', 'J–V', f(13.5)]
+        ['lun', 'L', f(7)], ['mar', 'M', f(10.5)], ['mié', 'X', f(17.5)], ['jue–vie', 'J–V', f(19.5)]
     ]);
     // cada hito lleva su descripción para lectores de pantalla (con el nombre abreviado del día, no la inicial)
     assert.deepEqual(vistaFranjas.hitosSemana.map(h => h.descripcion), ['lun cumplido', 'mar con faltante', 'mié día especial', 'jue–vie sin registro']);
@@ -588,7 +588,7 @@ test('TarjetaFichajeVista: derivarVistaHoy y derivarVistaSemana marcan estado ce
     assert.equal(vistaPrimeraVacia.colorFinSemana, 'orange');
     assert.equal(vistaFranjas.colorFinSemana, 'purple');
     // la parte llena termina donde termina el último relleno: lo que falta del objetivo queda vacío al final
-    assert.ok(Math.abs(vistaFranjas.anchoBarra - f(11.5) * 100) < 0.01);
+    assert.ok(Math.abs(vistaFranjas.anchoBarra - f(17.5) * 100) < 0.01);
 
     // solo lunes y martes con el objetivo sin cumplir: sus tramos son proporcionales a las horas y el resto de la pista queda vacío
     const vistaDosDias = TarjetaFichajeVista.derivarVistaSemana({
@@ -1287,9 +1287,9 @@ test('TarjetaFichajeVista: el resumen de la semana lista los días con su color 
     assert.equal(r.dias[1].fraccion, 0.5);
     // el aro lleva los tramos de la barra semanal: un tramo por día (el especial, de 1 h, con su color; el futuro no entra) sobre el objetivo de 35 h más esa hora fija
     assert.deepEqual(r.anillo.tramos.map(t => [t.color, Math.round(t.desde * 100) / 100, Math.round(t.hasta * 100) / 100]), [
-        ['green', 0, 19.44], ['red', 19.44, 29.17], ['orange', 29.17, 31.94]
+        ['green', 0, 16.67], ['red', 16.67, 25], ['orange', 25, 41.67]
     ]);
-    assert.equal(Math.round(r.anillo.progreso * 100) / 100, 31.94);
+    assert.equal(Math.round(r.anillo.progreso * 100) / 100, 41.67);
     assert.equal(r.dias[2].emoji, '🏖️');
 
     // una semana sin días laborables se muestra como "sin registro" (emoji y mensaje)

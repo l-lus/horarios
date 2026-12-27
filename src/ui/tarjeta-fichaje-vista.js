@@ -153,7 +153,7 @@ function _palabraEstadoDia(d) {
 // Barra semanal con hint integrado. La pista completa es el objetivo semanal y cada día ocupa un tramo proporcional a las horas que trabajó, relleno entero con el color de su estado:
 // un día corto no deja hueco (queda más angosto) y lo que falta de la semana es el espacio vacío al final. Si se trabajó más que el objetivo, la pista se estira hasta lo trabajado (todo entra y la barra queda llena).
 // Los días futuros no entran, salvo hoy aunque todavía no tenga registro. Los días sin horas (especial, sin salida, sin registro) ocupan un tramo fijo y chico para poder marcarlos;
-// los seguidos del mismo tipo (sin registro o especiales del mismo color) se fusionan en un solo hito con rango (L–X). Hoy nunca se fusiona: lleva el badge.
+// los seguidos del mismo tipo (sin registro, o especiales del mismo tipo: asueto y feriado comparten color pero van aparte) se fusionan en un solo hito con rango (L–X). Hoy nunca se fusiona: lleva el badge.
 // Cada hito trae su sigla (lun, mar...) y su inicial (L, M, X...) para que el dibujo use la que entre mejor.
 // Qué dice el número grande al pasar el cursor por un día sin horas: su tipo (con el emoji, en un día especial)
 function _tipoDiaSinHoras(d) {
@@ -198,7 +198,7 @@ function _franjasSemana(todosLosDias, horasDiarias, objetivoSemana, hoy) {
     const esHoy = d => d.fecha === hoy;
     const tipoFusion = d => esHoy(d) ? null
         : d.estado === ESTADO_DIA.SIN_REGISTRO || d.estado === ESTADO_DIA.FUTURO ? d.estado
-            : d.estado === ESTADO_DIA.ESPECIAL ? `${ESTADO_DIA.ESPECIAL}-${d.especial}` : null;
+            : d.estado === ESTADO_DIA.ESPECIAL ? `${ESTADO_DIA.ESPECIAL}-${d.especial}-${d.etiqueta}` : null;
     const pesos = diasSemana.map(d => conHoras(d) ? d.total : _PESO_DIA_SIN_HORAS);
     const horasTrabajadas = diasSemana.reduce((acc, d, i) => acc + (conHoras(d) ? pesos[i] : 0), 0);
     const fijos = diasSemana.reduce((acc, d, i) => acc + (conHoras(d) ? 0 : pesos[i]), 0);
@@ -222,9 +222,7 @@ function _franjasSemana(todosLosDias, horasDiarias, objetivoSemana, hoy) {
             previo.hito.sigla = `${previo.primera}–${nombre(d)}`;
             previo.hito.inicial = `${previo.inicialPrimera}–${inicial(d)}`;
             previo.hito.descripcion = `${previo.hito.sigla} ${_palabraEstadoDia(d)}`;
-            // especiales del mismo color pueden ser de tipos distintos: en ese caso el número no nombra a ninguno
-            const stats = previo.hito.hover.stats === _tipoDiaSinHoras(d) ? previo.hito.hover.stats : 'Días especiales';
-            previo.hito.hover = { stats, mensaje: `${previo.hito.sigla}: ${_palabraEstadoDia(d)}` };
+            previo.hito.hover = { stats: previo.hito.hover.stats, mensaje: `${previo.hito.sigla}: ${_palabraEstadoDia(d)}` };
         } else {
             const hito = {
                 fecha: d.fecha, sigla: nombre(d), inicial: inicial(d), detalle: _detalleDia(d), fraccion: fin, hoy: esHoy(d), futuro: !esHoy(d) && d.estado === ESTADO_DIA.FUTURO,   // futuro: su marca va hueca hasta que llegue el día

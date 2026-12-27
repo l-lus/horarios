@@ -607,14 +607,14 @@ test('TarjetaFichajeVista: derivarVistaHoy y derivarVistaSemana marcan estado ce
     });
     assert.deepEqual(vistaHoy.hitosSemana.map(h => [h.sigla, !!h.hoy]), [['lun–mar', false], ['mié', true]]);
     assert.equal(vistaHoy.hitosSemana[1].descripcion, 'mié (hoy) día especial');
-    // el número grande nombra el tipo del día especial; si los fusionados son de tipos distintos, no nombra a ninguno
+    // el número grande nombra el tipo del día especial; los de tipos distintos no se fusionan aunque compartan color
     const hoverEspeciales = (etiquetaMartes) => TarjetaFichajeVista.derivarVistaSemana({
         ...base,
         diasSemana: [dia('2026-10-26', 'especial', { objetivo: 0, especial: 'purple', emoji: '🎉', etiqueta: 'Feriado' }),
             dia('2026-10-27', 'especial', { objetivo: 0, especial: 'purple', emoji: '🎉', etiqueta: etiquetaMartes })]
     }).hitosSemana.map(h => h.hover.stats);
     assert.deepEqual(hoverEspeciales('Feriado'), ['🎉 Feriado']);
-    assert.deepEqual(hoverEspeciales('Asueto'), ['Días especiales']);
+    assert.deepEqual(hoverEspeciales('Asueto'), ['🎉 Feriado', '🎉 Asueto']);
     const vistaHoySinRegistro = TarjetaFichajeVista.derivarVistaSemana({
         ...base,
         hoy: '2026-10-28',
